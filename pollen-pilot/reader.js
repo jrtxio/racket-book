@@ -100,7 +100,11 @@
     requestAnimationFrame(updateProgress);
   } else {
     const last = entries.find(e => e.slug === get("last"));
-    if (last) settings.append(link(last, "继续阅读：" + last.title));
+    if (last) {
+      const resume = link(last, "继续阅读：" + last.title);
+      resume.id = "book-resume";
+      settings.append(resume);
+    }
   }
   // A conservative, lossless lexer for Scheme-family fenced code blocks.
   function highlightScheme(code) {
