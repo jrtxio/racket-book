@@ -39,8 +39,25 @@
   (string-replace (string-replace (string-replace s "&" "&amp;") "<" "&lt;") ">" "&gt;"))
 (call-with-output-file (build-path pilot "index.html")
   (lambda (out)
-    (display "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Racket 编程入门 · 吉人</title><link rel=\"stylesheet\" href=\"style.css\"></head><body><main><h1>Racket 编程入门</h1><p>作者：吉人</p><h2>全书目录</h2><label for=\"book-search\">搜索全书</label><input id=\"book-search\" type=\"search\"><p id=\"book-count\" role=\"status\"></p><nav id=\"book-toc\" aria-label=\"章节目录\"><ol>" out)
+    (display "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Racket 编程入门 · 吉人</title><link rel=\"stylesheet\" href=\"style.css\"></head><body><main><h1>Racket 编程入门</h1><p>作者：吉人</p><h2>全书目录</h2><nav aria-label=\"分卷目录\"><ul><li><a href=\"book/part-1/\">第 1 部</a></li><li><a href=\"book/part-2/\">第 2 部</a></li><li><a href=\"book/part-3/\">第 3 部</a></li><li><a href=\"book/part-4/\">第 4 部</a></li><li><a href=\"book/part-5/\">第 5 部</a></li><li><a href=\"book/part-6/\">第 6 部</a></li><li><a href=\"book/part-7/\">第 7 部</a></li><li><a href=\"book/appendix/\">附录</a></li></ul></nav><label for=\"book-search\">搜索全书</label><input id=\"book-search\" type=\"search\"><p id=\"book-count\" role=\"status\"></p><nav id=\"book-toc\" aria-label=\"章节目录\"><ol>" out)
     (for ([entry (in-list entries)])
       (fprintf out "<li><a href=\"~a\">~a</a></li>" (hash-ref entry 'url) (escape-html (hash-ref entry 'title))))
     (display "</ol></nav></main><script src=\"chapters.js\" defer></script><script src=\"reader.js\" defer></script></body></html>" out))
   #:exists 'truncate/replace)
+
+;; Keep original volume landing routes alongside chapter routes.
+(define part-titles
+  '("起点：编程与计算的本质" "基础：用 Racket 写点什么"
+    "函数式：不动状态的计算" "命令式与状态" "对象与界面"
+    "语言设计与计算模型" "走向生产：工程化与实战" "附录"))
+(for ([part (in-list parts)] [title (in-list part-titles)])
+  (define dir (build-path pilot "book" part))
+  (make-directory* dir)
+  (call-with-output-file (build-path dir "index.html")
+    (lambda (out)
+      (fprintf out "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>~a · Racket 编程入门</title><link rel=\"stylesheet\" href=\"../../style.css\"></head><body><main><nav><a href=\"../../index.html\">返回全书目录</a></nav><h1>~a</h1><ol>" (escape-html title) (escape-html title))
+      (for ([entry (in-list entries)]
+            #:when (string-prefix? (hash-ref entry 'slug) (string-append "book/" part "/chapter/")))
+        (fprintf out "<li><a href=\"../../~a\">~a</a></li>" (hash-ref entry 'url) (escape-html (hash-ref entry 'title))))
+      (display "</ol></main></body></html>" out))
+    #:exists 'truncate/replace))
