@@ -5,6 +5,21 @@ try {
   const page = await browser.newPage({viewport:{width:1280,height:800}});
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
+  // Load the real reader against a deterministic code fixture before testing the book.
+  const sample = '#lang racket\n; comment\n(define x "a; b")\n(+ x 42)\n';
+  await page.context().grantPermissions(['clipboard-read','clipboard-write']);
+  await page.route('http://127.0.0.1:8765/__reader_fixture', route => route.fulfill({
+    contentType:'text/html',
+    body:'<!doctype html><html><body><main><pre><code class="language-racket"></code></pre></main><script>window.BOOK_CHAPTERS=[];document.querySelector("code").textContent='+JSON.stringify(sample)+';</script><script src="/reader.js"></script></body></html>'
+  }));
+  await page.goto('http://127.0.0.1:8765/__reader_fixture');
+  assert.equal(await page.locator('pre code').textContent(), sample);
+  for (const kind of ['comment','keyword','string','literal']) {
+    assert.ok(await page.locator('pre code .syntax-'+kind).count() > 0, 'Missing '+kind+' highlight');
+  }
+  await page.locator('.copy-code').click();
+  assert.equal(await page.evaluate(()=>navigator.clipboard.readText()), sample);
+  await page.unroute('http://127.0.0.1:8765/__reader_fixture');
   await page.goto('http://127.0.0.1:8765/book/part-1/');
   assert.ok(await page.locator('main ol a').count() > 0);
   await page.goto('http://127.0.0.1:8765/');
