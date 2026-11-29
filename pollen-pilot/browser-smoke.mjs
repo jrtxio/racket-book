@@ -41,8 +41,13 @@ try {
   assert.equal(await page.locator('html').getAttribute('data-size'),'large');
   await page.reload();
   assert.equal(await page.locator('html').getAttribute('data-size'),'large');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('racket-programming:last')), 'book/preface', 'Chapter must persist its identity before returning home');
   await page.goto('http://127.0.0.1:8765/');
-  await page.getByText('继续阅读：',{exact:false}).first().waitFor();
+  assert.equal(await page.evaluate(()=>localStorage.getItem('racket-programming:last')), 'book/preface', 'Home must preserve saved chapter');
+  const resume = page.locator('#book-resume');
+  await resume.waitFor({state:'visible'});
+  assert.equal(await resume.getAttribute('href'), 'book/preface/');
+  assert.ok((await resume.textContent()).startsWith('继续阅读：'));
   await page.setViewportSize({width:390,height:844});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
   assert.deepEqual(errors,[]);
