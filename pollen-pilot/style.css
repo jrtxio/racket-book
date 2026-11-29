@@ -47,3 +47,10 @@ main img { display: block; margin: 24px auto; }
 .book-feedback a[hidden] { display: none; }
 @media (max-width: 600px) { main { padding: 24px 16px; } .reader-settings { padding: 12px 16px; gap: 8px; } main pre { padding: 12px; } }
 @media print { main table { display: table; overflow: visible; } .book-feedback { display: none; } }
+
+/* Syntax colors on the shared dark code surface. */
+pre .syntax-comment { color: #b5b5a7; }
+pre .syntax-string { color: #b8d9a1; }
+pre .syntax-keyword { color: #ffbf9e; font-weight: 600; }
+pre .syntax-literal { color: #a8d4ff; }
+@media print { pre .syntax-comment, pre .syntax-string, pre .syntax-keyword, pre .syntax-literal { color: inherit; } }
