@@ -102,6 +102,31 @@
     const last = entries.find(e => e.slug === get("last"));
     if (last) settings.append(link(last, "继续阅读：" + last.title));
   }
+  // A conservative, lossless lexer for Scheme-family fenced code blocks.
+  function highlightScheme(code) {
+    const source = code.textContent;
+    const token = /;[^\r\n]*|"(?:\\[\s\S]|[^"\\])*"|#(?:lang|t|f)\b|[()[\]{}]|[^\s()[\]{}";]+|\s+|./gu;
+    const keywords = new Set(["define","define-values","define-syntax","define-syntax-rule","lambda","λ","let","let*","letrec","let-values","if","cond","case","match","begin","begin0","set!","quote","quasiquote","require","provide","module","module+","struct","for","for/list","for/fold","when","unless","and","or","syntax-rules","syntax-case","class","new","send"]);
+    const fragment = document.createDocumentFragment();
+    for (const match of source.matchAll(token)) {
+      const value = match[0];
+      let kind = value.startsWith(";") ? "comment" :
+        value.startsWith('"') ? "string" :
+        keywords.has(value) || value === "#lang" ? "keyword" :
+        /^(?:#[tf]|[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)$/.test(value) ? "literal" : "";
+      if (!kind) { fragment.append(document.createTextNode(value)); continue; }
+      const span = document.createElement("span");
+      span.className = "syntax-" + kind;
+      span.textContent = value;
+      fragment.append(span);
+    }
+    if (fragment.textContent === source) code.replaceChildren(fragment);
+  }
+  for (const code of document.querySelectorAll("pre > code")) {
+    const language = (code.className + " " + code.parentElement.className).toLowerCase();
+    if (/(?:^|[\s-])(?:racket|scheme|r5rs|r6rs|r7rs)(?:\s|$)/.test(language) || /^\s*#lang\s+racket\b/.test(code.textContent)) highlightScheme(code);
+  }
+
   for (const code of document.querySelectorAll("pre > code")) {
     const button = document.createElement("button");
     button.type = "button";
