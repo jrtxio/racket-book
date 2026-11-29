@@ -13,6 +13,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Checkout pinned shared reader source
+        uses: actions/checkout@v4
+        with:
+          repository: turlamai/fundamentals
+          ref: affe7b8a074f855c3e6d08e21d554517cc455111
+          path: .shared-reader
+          persist-credentials: false
+      - name: Check shared reader consistency
+        run: |
+          cmp .shared-reader/pollen-pilot/reader.js pollen-pilot/reader.js
+          cmp .shared-reader/pollen-pilot/style.css pollen-pilot/style.css
       - name: Install Racket
         run: sudo apt-get update && sudo apt-get install -y racket
       - name: Install Pollen
