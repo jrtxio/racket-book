@@ -53,6 +53,19 @@ jobs:
         run: cp -a public/. pollen-pilot/
       - name: Verify rendered chapter contract
         run: racket pollen-pilot/verify.rkt
+      - name: Browser reader smoke test
+        working-directory: pollen-pilot
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/book-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for attempt in {1..20}; do
+            if curl -fsS http://127.0.0.1:8765/ >/dev/null; then break; fi
+            sleep 1
+          done
+          node browser-smoke.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: pollen-book-preview
