@@ -1,0 +1,35 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+const browser = await chromium.launch({headless:true});
+try {
+  const page = await browser.newPage({viewport:{width:1280,height:800}});
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto('http://127.0.0.1:8765/book/part-1/');
+  assert.ok(await page.locator('main ol a').count() > 0);
+  await page.goto('http://127.0.0.1:8765/');
+  const links = page.locator('#book-toc a');
+  await links.first().waitFor();
+  assert.equal(await links.count(),64);
+  const firstTitle = await links.first().innerText();
+  await page.locator('#book-search').fill(firstTitle);
+  assert.ok(await links.count() > 0);
+  await page.locator('#book-search').fill('');
+  await page.locator('.reader-settings select').first().selectOption('dark');
+  assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+  await links.first().click();
+  await page.locator('#chapter-nav a').first().waitFor();
+  assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+  assert.ok(await page.locator('.book-feedback a').count() >= 2);
+  assert.match(await page.locator('.book-feedback a').nth(1).getAttribute('href'), /turlamai\/racket-programming\/edit\/master\/content\/preface[.]mdx$/);
+  await page.locator('.reader-settings select').nth(1).selectOption('large');
+  assert.equal(await page.locator('html').getAttribute('data-size'),'large');
+  await page.reload();
+  assert.equal(await page.locator('html').getAttribute('data-size'),'large');
+  await page.goto('http://127.0.0.1:8765/');
+  await page.getByText('继续阅读：',{exact:false}).first().waitFor();
+  await page.setViewportSize({width:390,height:844});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
+  assert.deepEqual(errors,[]);
+  console.log('Reader browser smoke checks passed');
+} finally { await browser.close(); }
