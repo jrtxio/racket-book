@@ -26,3 +26,24 @@ pre code { font-size: .875em; white-space: pre; }
 .copy-code { font-size: .875rem; }
 img, svg { max-width: 100%; height: auto; }
 @media print { .reader-settings, .reading-progress, .copy-code, #chapter-nav, #book-search, #book-count, details { display: none; } pre { white-space: pre-wrap; background: white; color: black; } }
+
+/* Shared quiet-reading typography: prose, technical examples and tables. */
+main { font-family: system-ui, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
+main h1 { font-size: clamp(1.75rem, 4vw, 2.25rem); margin: 32px 0 24px; letter-spacing: -.02em; }
+main h2 { font-size: 1.4em; margin: 40px 0 16px; }
+main h3 { font-size: 1.15em; margin: 28px 0 12px; }
+main p { margin: 0 0 1em; }
+main li + li { margin-top: .35em; }
+main blockquote { border-inline-start: 3px solid var(--accent); margin: 24px 0; padding: 8px 20px; }
+main blockquote > :last-child { margin-bottom: 0; }
+main hr { border: 0; border-top: 1px solid currentColor; opacity: .25; margin: 32px 0; }
+main :not(pre) > code { font-size: .9em; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; }
+main pre { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; tab-size: 2; }
+main table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin-block: 24px; }
+main th, main td { padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); text-align: start; }
+main img { display: block; margin: 24px auto; }
+.book-feedback { margin-block: 40px 24px; padding-block-start: 16px; border-top: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); }
+.book-feedback a { display: inline-block; margin-inline-end: 16px; }
+.book-feedback a[hidden] { display: none; }
+@media (max-width: 600px) { main { padding: 24px 16px; } .reader-settings { padding: 12px 16px; gap: 8px; } main pre { padding: 12px; } }
+@media print { main table { display: table; overflow: visible; } .book-feedback { display: none; } }
