@@ -17,7 +17,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: turlamai/fundamentals
-          ref: affe7b8a074f855c3e6d08e21d554517cc455111
+          ref: f5e62546d6245c02afe1488c9b400976caeeab4e
           path: .shared-reader
           persist-credentials: false
       - name: Check shared reader consistency
