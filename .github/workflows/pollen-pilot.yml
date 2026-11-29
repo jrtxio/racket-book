@@ -32,7 +32,11 @@ jobs:
             raco pollen render "$source"
             test -s "${source%.pmd}"
           done < <(find book -name '*.html.pmd' -print0)
-          test "$(find book -name index.html | wc -l)" -eq 64
+          test "$(find book -name index.html | wc -l)" -eq 72
+          for part in part-{1..7} appendix; do test -s "book/$part/index.html"; done
+          test -s reader.js
+          node --check reader.js
+          node --check chapters.js
           test -s index.html
       - name: Copy existing public assets
         run: cp -a public/. pollen-pilot/
@@ -44,4 +48,5 @@ jobs:
             pollen-pilot/chapters.js
             pollen-pilot/index.html
             pollen-pilot/style.css
+            pollen-pilot/reader.js
             pollen-pilot/images/
