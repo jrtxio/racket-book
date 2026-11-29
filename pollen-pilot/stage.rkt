@@ -12,7 +12,7 @@
   (display-to-file (string-append "#lang pollen\n" (string-replace text "◊" "◊|\"◊\"|"))
                    target #:exists 'truncate/replace)
   (hasheq 'slug relative 'title (string-trim (cadr heading))
-          'url (string-append relative "/") 'source (string-append "content/" (path->string (find-relative-path root source))) 'text text))
+          'url (string-append relative "/") 'source (string-append "content/" (path->string (find-relative-path (simplify-path root) (simplify-path source)))) 'text text))
 (define entries
   (cons (stage (build-path root "preface.mdx") "book/preface")
         (for*/list ([part (in-list parts)]
