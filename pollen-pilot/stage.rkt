@@ -12,7 +12,7 @@
   (display-to-file (string-append "#lang pollen\n" (string-replace text "◊" "◊|\"◊\"|"))
                    target #:exists 'truncate/replace)
   (hasheq 'slug relative 'title (string-trim (cadr heading))
-          'url (string-append relative "/") 'text text))
+          'url (string-append relative "/") 'source (string-append "content/" (path->string (find-relative-path root source))) 'text text))
 (define entries
   (cons (stage (build-path root "preface.mdx") "book/preface")
         (for*/list ([part (in-list parts)]
@@ -23,7 +23,7 @@
           (stage (build-path root part file) (string-append "book/" part "/chapter/" slug)))))
 (unless (= 64 (length entries)) (error 'stage "Expected 64 source pages; got ~a" (length entries)))
 (call-with-output-file (build-path pilot "chapters.js")
-  (lambda (out) (display "window.BOOK_CHAPTERS = " out) (write-json entries out) (display ";\n" out))
+  (lambda (out) (display "window.BOOK_CONFIG = {\"title\":\"Racket 编程入门\",\"id\":\"racket-programming\",\"repository\":\"turlamai/racket-programming\",\"branch\":\"master\"};\nwindow.BOOK_CHAPTERS = " out) (write-json entries out) (display ";\n" out))
   #:exists 'truncate/replace)
 (printf "Staged ~a pages; MDX semantics still require audit.\n" (length entries))
 
@@ -32,15 +32,15 @@
   (define prefix (apply string-append (make-list (length (string-split relative "/")) "../")))
   (define target (build-path pilot relative "template.html"))
   (display-to-file
-   (string-append "<!doctype html>\n<html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Racket 编程入门 · 吉人</title><link rel=\"stylesheet\" href=\"" prefix "style.css\"></head><body><main><nav><a href=\"" prefix "index.html\">返回目录</a></nav>◊(->html doc)</main></body></html>\n")
+   (string-append "<!doctype html>\n<html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Racket 编程入门 · 吉人</title><link rel=\"stylesheet\" href=\"" prefix "style.css\"></head><body data-chapter=\"true\" data-root=\"" prefix "\" data-slug=\"" relative "\"><main><nav><a href=\"" prefix "index.html\">返回目录</a></nav>◊(->html doc)<nav id=\"chapter-nav\" aria-label=\"章节翻页\"></nav><details><summary>全书目录与搜索</summary><label for=\"book-search\">搜索全书</label><input id=\"book-search\" type=\"search\"><p id=\"book-count\" role=\"status\"></p><nav id=\"book-toc\" aria-label=\"章节目录\"></nav></details></main><script src=\"" prefix "chapters.js\" defer></script><script src=\"" prefix "reader.js\" defer></script></body></html>\n")
    target #:exists 'truncate/replace))
 (for ([entry (in-list entries)]) (write-template (hash-ref entry 'slug)))
 (define (escape-html s)
   (string-replace (string-replace (string-replace s "&" "&amp;") "<" "&lt;") ">" "&gt;"))
 (call-with-output-file (build-path pilot "index.html")
   (lambda (out)
-    (display "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Racket 编程入门 · 吉人</title><link rel=\"stylesheet\" href=\"style.css\"></head><body><main><h1>Racket 编程入门</h1><p>作者：吉人</p><h2>全书目录</h2><ol>" out)
+    (display "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Racket 编程入门 · 吉人</title><link rel=\"stylesheet\" href=\"style.css\"></head><body><main><h1>Racket 编程入门</h1><p>作者：吉人</p><h2>全书目录</h2><label for=\"book-search\">搜索全书</label><input id=\"book-search\" type=\"search\"><p id=\"book-count\" role=\"status\"></p><nav id=\"book-toc\" aria-label=\"章节目录\"><ol>" out)
     (for ([entry (in-list entries)])
       (fprintf out "<li><a href=\"~a\">~a</a></li>" (hash-ref entry 'url) (escape-html (hash-ref entry 'title))))
-    (display "</ol></main></body></html>" out))
+    (display "</ol></nav></main><script src=\"chapters.js\" defer></script><script src=\"reader.js\" defer></script></body></html>" out))
   #:exists 'truncate/replace)
