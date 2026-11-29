@@ -50,7 +50,10 @@ jobs:
           node --check chapters.js
           test -s index.html
       - name: Copy existing public assets
-        run: cp -a public/. pollen-pilot/
+        run: |
+          cp -a public/. pollen-pilot/
+          diff -qr public/images pollen-pilot/images
+          for asset in CNAME robots.txt og.jpg wechat-qr.jpg; do cmp "public/$asset" "pollen-pilot/$asset"; done
       - name: Verify rendered chapter contract
         run: racket pollen-pilot/verify.rkt
       - name: Browser reader smoke test
@@ -76,3 +79,7 @@ jobs:
             pollen-pilot/style.css
             pollen-pilot/reader.js
             pollen-pilot/images/
+            pollen-pilot/CNAME
+            pollen-pilot/robots.txt
+            pollen-pilot/og.jpg
+            pollen-pilot/wechat-qr.jpg
