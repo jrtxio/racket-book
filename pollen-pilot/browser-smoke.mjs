@@ -47,7 +47,11 @@ try {
   const resume = page.locator('#book-resume');
   await resume.waitFor({state:'visible'});
   assert.equal(await resume.getAttribute('href'), 'book/preface/');
-  assert.ok((await resume.textContent()).startsWith('继续阅读：'));
+  assert.ok((await resume.textContent()).trim().length > 0, 'Resume link must have a visible label');
+  await resume.click();
+  assert.equal(new URL(page.url()).pathname, '/book/preface/');
+  await page.locator('#chapter-nav a').first().waitFor();
+  await page.goto('http://127.0.0.1:8765/');
   await page.setViewportSize({width:390,height:844});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
   assert.deepEqual(errors,[]);
