@@ -45,11 +45,14 @@ jobs:
           cp -a public/. pollen-pilot/
           racket pollen-pilot/verify.rkt
           mkdir -p dist
-          cp pollen-pilot/index.html pollen-pilot/chapters.js pollen-pilot/style.css pollen-pilot/reader.js dist/
+          cp pollen-pilot/index.html pollen-pilot/chapters.js pollen-pilot/style.css pollen-pilot/reader.js pollen-pilot/sitemap.xml pollen-pilot/404.html dist/
           cp -a public/. dist/
           cd pollen-pilot
           find book -name index.html -exec cp --parents {} ../dist/ \;
           test "$(find ../dist/book -name index.html | wc -l)" -eq 72
+          test -s ../dist/icon.svg
+          test -s ../dist/404.html
+          test "$(grep -c '<loc>' ../dist/sitemap.xml)" -eq 73
           touch ../dist/.nojekyll
 
       - name: Upload artifact
