@@ -86,3 +86,10 @@ jobs:
             pollen-pilot/icon.svg
             pollen-pilot/sitemap.xml
             pollen-pilot/404.html
+      - name: Upload visual review evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-review
+          path: pollen-pilot/visual-review/
+          if-no-files-found: warn
