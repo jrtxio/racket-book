@@ -48,7 +48,7 @@
   (define prefix (apply string-append (make-list (length (string-split relative "/")) "../")))
   (define target (build-path pilot relative "template.html"))
   (display-to-file
-   (string-append "<!doctype html>\n<html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><link rel=\"icon\" href=\"/icon.svg\" type=\"image/svg+xml\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Racket 编程入门 · 吉人</title><link rel=\"stylesheet\" href=\"" prefix "style.css\"></head><body data-chapter=\"true\" data-root=\"" prefix "\" data-slug=\"" relative "\"><main><nav><a href=\"" prefix "index.html\">返回目录</a></nav>◊(->html doc)<nav id=\"chapter-nav\" aria-label=\"章节翻页\"></nav><details><summary>全书目录与搜索</summary><label for=\"book-search\">搜索全书</label><input id=\"book-search\" type=\"search\"><p id=\"book-count\" role=\"status\"></p><nav id=\"book-toc\" aria-label=\"章节目录\"></nav></details></main><script src=\"" prefix "chapters.js\" defer></script><script src=\"" prefix "reader.js\" defer></script></body></html>\n")
+   (string-append "<!doctype html>\n<html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><link rel=\"icon\" href=\"/icon.svg\" type=\"image/svg+xml\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Racket 编程入门 · 吉人</title><link rel=\"stylesheet\" href=\"" prefix "style.css\"></head><body data-chapter=\"true\" data-root=\"" prefix "\" data-slug=\"" relative "\"><main><nav><a href=\"" prefix "index.html\">返回目录</a></nav>◊(->html doc)<nav id=\"chapter-nav\" aria-label=\"章节翻页\"></nav><details><summary>全书目录与搜索</summary><label for=\"book-search\">搜索全书</label><input id=\"book-search\" type=\"search\"><p id=\"book-count\" role=\"status\"></p><nav id=\"book-toc\" aria-label=\"章节目录\"></nav></details></main><script src=\"" prefix "chapters.js\" charset=\"utf-8\" defer></script><script src=\"" prefix "reader.js\" charset=\"utf-8\" defer></script></body></html>\n")
    target #:exists 'truncate/replace))
 (for ([entry (in-list entries)]) (write-template (hash-ref entry 'slug)))
 (define (escape-html s)
@@ -58,7 +58,7 @@
     (display "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><link rel=\"icon\" href=\"/icon.svg\" type=\"image/svg+xml\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Racket 编程入门 · 吉人</title><link rel=\"stylesheet\" href=\"style.css\"></head><body><main><h1>Racket 编程入门</h1><p>作者：吉人</p><h2>全书目录</h2><nav aria-label=\"分卷目录\"><ul><li><a href=\"book/part-1/\">第 1 部</a></li><li><a href=\"book/part-2/\">第 2 部</a></li><li><a href=\"book/part-3/\">第 3 部</a></li><li><a href=\"book/part-4/\">第 4 部</a></li><li><a href=\"book/part-5/\">第 5 部</a></li><li><a href=\"book/part-6/\">第 6 部</a></li><li><a href=\"book/part-7/\">第 7 部</a></li><li><a href=\"book/appendix/\">附录</a></li></ul></nav><label for=\"book-search\">搜索全书</label><input id=\"book-search\" type=\"search\"><p id=\"book-count\" role=\"status\"></p><nav id=\"book-toc\" aria-label=\"章节目录\"><ol>" out)
     (for ([entry (in-list entries)])
       (fprintf out "<li><a href=\"~a\">~a</a></li>" (hash-ref entry 'url) (escape-html (hash-ref entry 'title))))
-    (display "</ol></nav></main><script src=\"chapters.js\" defer></script><script src=\"reader.js\" defer></script></body></html>" out))
+    (display "</ol></nav></main><script src=\"chapters.js\" charset=\"utf-8\" defer></script><script src=\"reader.js\" charset=\"utf-8\" defer></script></body></html>" out))
   #:exists 'truncate/replace)
 
 ;; Keep original volume landing routes alongside chapter routes.
