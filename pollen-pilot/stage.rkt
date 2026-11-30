@@ -11,13 +11,13 @@
      ;; List-continuation fences with one leading space are not recognized
      ;; by the current Markdown reader. Publish them as standalone blocks,
      ;; retaining every character of the original example lines.
-     (regexp-replace* #px"(?m:^ ([\x60]{3,}[^\\r\\n]*)$)" text "\\1")]
+     (regexp-replace* #px"(?m:^ ([\x60]{3,}[^\r\n]*)$)" text "\\1")]
     [(string=? relative "book/part-7/chapter/58")
      ;; The nested single backtick terminates the inline span prematurely,
      ;; exposing a literal angle bracket to the HTML parser.
      (string-replace text
                      "\x60(ffi-lib <path-or-\x60#f-or-name>)\x60"
-                     "\x60(ffi-lib path-or-#f-or-name)\x60")]
+                     "``(ffi-lib <path-or-`#f-or-name>)``")]
     [else text]))
 (define (stage source relative)
   (define text (file->string source))
