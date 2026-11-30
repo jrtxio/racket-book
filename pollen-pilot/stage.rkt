@@ -1,5 +1,5 @@
 #lang racket/base
-(require racket/file racket/path racket/list racket/string racket/runtime-path json)
+(require racket/file racket/path racket/list racket/string racket/runtime-path json "tables.rkt")
 (define-runtime-path pilot ".")
 (define root (build-path pilot 'up "content"))
 (define parts '("part-1" "part-2" "part-3" "part-4" "part-5" "part-6" "part-7" "appendix"))
@@ -25,7 +25,7 @@
   (unless heading (error 'stage "Missing title: ~a" source))
   (define target (build-path pilot relative "index.html.pmd"))
   (make-parent-directory* target)
-  (display-to-file (string-append "#lang pollen\n" (string-replace (publication-text text relative) "◊" "◊|\"◊\"|"))
+  (display-to-file (string-append "#lang pollen\n" (string-replace (publication-tables (publication-text text relative)) "◊" "◊|\"◊\"|"))
                    target #:exists 'truncate/replace)
   (hasheq 'slug relative 'title (string-trim (cadr heading))
           'url (string-append relative "/") 'source (string-append "content/" (path->string (find-relative-path (simplify-path root) (simplify-path source)))) 'text text))
