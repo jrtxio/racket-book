@@ -1,5 +1,6 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
 const browser = await chromium.launch({headless:true});
 try {
   const page = await browser.newPage({viewport:{width:1280,height:800}});
@@ -92,4 +93,26 @@ try {
   assert.deepEqual(failures, [], 'Rendered code must preserve source text');
   await page.goto('http://127.0.0.1:8765/');
   console.log('Reader browser smoke and code fidelity checks passed');
+
+  // Capture reproducible visual review evidence on both supported themes.
+  await mkdir('visual-review', { recursive: true });
+  const reviewRoutes = [{name:'home', url:'/'}, {name:'chapter', url:chapters[1].url}];
+  for (const viewport of [{width:1280,height:800},{width:390,height:844}]) {
+    await page.setViewportSize(viewport);
+    for (const theme of ['light','dark']) {
+      for (const route of reviewRoutes) {
+        await page.goto(new URL(route.url,'http://127.0.0.1:8765/').href);
+        await page.locator('.reader-settings select').first().selectOption(theme);
+        await page.locator('.reader-settings select').nth(1).selectOption('normal').catch(async () => {
+          const options = await page.locator('.reader-settings select').nth(1).locator('option').evaluateAll(os=>os.map(o=>o.value));
+          await page.locator('.reader-settings select').nth(1).selectOption(options[0]);
+        });
+        assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
+        await page.evaluate(async()=>{await document.fonts.ready;});
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),route.name+' '+theme+' '+viewport.width+' overflow');
+        await page.screenshot({path:'visual-review/'+route.name+'-'+viewport.width+'-'+theme+'.png',animations:'disabled'});
+      }
+    }
+  }
+  assert.deepEqual(errors,[]);
 } finally { await browser.close(); }
