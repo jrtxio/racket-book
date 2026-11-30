@@ -20,24 +20,17 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
 
       - name: Setup Racket 9.3
         uses: Bogdanp/setup-racket@v1.15
         with:
           version: '9.3'
 
-      - name: Install site dependencies
-        run: npm ci
-
-      - name: Audit npm dependencies
-        run: npm audit --audit-level=low
-
       - name: Check content metadata and links
-        run: npm run check:content
+        run: node scripts/check-content.js
 
       - name: Parse every Racket code block
-        run: npm run check:racket
+        run: racket scripts/check-racket-syntax.rkt
 
       - name: Run Web examples smoke test
         run: racket tests/web-smoke.rkt
@@ -45,8 +38,12 @@ jobs:
       - name: Run FFI memory smoke test
         run: racket tests/ffi-smoke.rkt
 
-      - name: Type-check site
-        run: npm run typecheck
+      - name: Install Pollen
+        run: raco pkg install --auto --batch pollen
 
-      - name: Build static site
-        run: npm run build
+      - name: Render and verify publication
+        run: |
+          racket pollen-pilot/stage.rkt
+          (cd pollen-pilot; set -euo pipefail; while IFS= read -r -d '' source; do raco pollen render "$source"; done < <(find book -name '*.html.pmd' -print0))
+          cp -a public/. pollen-pilot/
+          racket pollen-pilot/verify.rkt
