@@ -3,13 +3,29 @@
 (define-runtime-path pilot ".")
 (define root (build-path pilot 'up "content"))
 (define parts '("part-1" "part-2" "part-3" "part-4" "part-5" "part-6" "part-7" "appendix"))
+;; Adapt known MDX constructs that the Pollen Markdown parser handles differently.
+;; The original source and search index remain untouched.
+(define (publication-text text relative)
+  (cond
+    [(string=? relative "book/part-7/chapter/50")
+     ;; List-continuation fences with one leading space are not recognized
+     ;; by the current Markdown reader. Publish them as standalone blocks,
+     ;; retaining every character of the original example lines.
+     (regexp-replace* #px"(?m:^ ([\x60]{3,}[^\\r\\n]*)$)" text "\\1")]
+    [(string=? relative "book/part-7/chapter/58")
+     ;; The nested single backtick terminates the inline span prematurely,
+     ;; exposing a literal angle bracket to the HTML parser.
+     (string-replace text
+                     "\x60(ffi-lib <path-or-\x60#f-or-name>)\x60"
+                     "\x60(ffi-lib path-or-#f-or-name)\x60")]
+    [else text]))
 (define (stage source relative)
   (define text (file->string source))
   (define heading (regexp-match #px"(?m:^# +([^\r\n]+))" text))
   (unless heading (error 'stage "Missing title: ~a" source))
   (define target (build-path pilot relative "index.html.pmd"))
   (make-parent-directory* target)
-  (display-to-file (string-append "#lang pollen\n" (string-replace text "◊" "◊|\"◊\"|"))
+  (display-to-file (string-append "#lang pollen\n" (string-replace (publication-text text relative) "◊" "◊|\"◊\"|"))
                    target #:exists 'truncate/replace)
   (hasheq 'slug relative 'title (string-trim (cadr heading))
           'url (string-append relative "/") 'source (string-append "content/" (path->string (find-relative-path (simplify-path root) (simplify-path source)))) 'text text))
