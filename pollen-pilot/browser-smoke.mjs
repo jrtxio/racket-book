@@ -55,5 +55,41 @@ try {
   await page.setViewportSize({width:390,height:844});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
   assert.deepEqual(errors,[]);
-  console.log('Reader browser smoke checks passed');
+  // Compare actual rendered code blocks against the original source index.
+  // Preserve indentation and whitespace within each fenced block.
+  const chapters = await page.evaluate(()=>window.BOOK_CHAPTERS);
+  function fencedBlocks(source) {
+    const blocks = [];
+    let fence = null, lines = [];
+    for (const line of source.replace(/\r\n/g, '\n').split('\n')) {
+      if (!fence) {
+        const open = line.match(/^ {0,3}(\x60{3,}|~{3,})(.*)$/);
+        if (open) { fence = open[1]; lines = []; }
+      } else {
+        const close = line.match(/^ {0,3}(\x60{3,}|~{3,})[ \t]*$/);
+        if (close && close[1][0] === fence[0] && close[1].length >= fence.length) {
+          blocks.push(lines.join('\n')); fence = null;
+        } else lines.push(line);
+      }
+    }
+    assert.equal(fence, null, 'Unclosed source code fence');
+    return blocks;
+  }
+  const normalize = text => text.replace(/\r\n/g, '\n').replace(/\n$/, '');
+  const failures = [];
+  for (const chapter of chapters) {
+    await page.goto(new URL(chapter.url, 'http://127.0.0.1:8765/').href);
+    const expected = fencedBlocks(chapter.text).map(normalize);
+    const actual = (await page.locator('main pre code').allTextContents()).map(normalize);
+    if (actual.length !== expected.length) {
+      failures.push(chapter.slug + ': expected ' + expected.length + ' code blocks, got ' + actual.length);
+      continue;
+    }
+    for (let i=0;i<expected.length;i++) {
+      if (actual[i] !== expected[i]) failures.push(chapter.slug + ': code block ' + (i+1) + ' differs from source');
+    }
+  }
+  assert.deepEqual(failures, [], 'Rendered code must preserve source text');
+  await page.goto('http://127.0.0.1:8765/');
+  console.log('Reader browser smoke and code fidelity checks passed');
 } finally { await browser.close(); }
