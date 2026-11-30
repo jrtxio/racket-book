@@ -4,6 +4,8 @@ on:
   push:
     branches: [main, master]
   workflow_dispatch:
+  pull_request:
+    branches: [master]
 
 permissions:
   contents: read
@@ -22,24 +24,42 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: 'npm'
+      - name: Install Racket
+        run: sudo apt-get update && sudo apt-get install -y racket
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Install Pollen
+        run: raco pkg install --auto --batch pollen
 
-      - name: Build (content + Next.js static export)
-        run: npm run build
+      - name: Stage and render book
+        run: |
+          racket pollen-pilot/stage.rkt
+          cd pollen-pilot
+          set -euo pipefail
+          while IFS= read -r -d '' source; do
+            raco pollen render "$source"
+            test -s "${source%.pmd}"
+          done < <(find book -name '*.html.pmd' -print0)
+
+      - name: Assemble publication
+        run: |
+          cp -a public/. pollen-pilot/
+          racket pollen-pilot/verify.rkt
+          mkdir -p dist
+          cp pollen-pilot/index.html pollen-pilot/chapters.js pollen-pilot/style.css pollen-pilot/reader.js dist/
+          cp -a public/. dist/
+          cd pollen-pilot
+          find book -name index.html -exec cp --parents {} ../dist/ \;
+          test "$(find ../dist/book -name index.html | wc -l)" -eq 72
+          touch ../dist/.nojekyll
 
       - name: Upload artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
 
   deploy:
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     environment:
