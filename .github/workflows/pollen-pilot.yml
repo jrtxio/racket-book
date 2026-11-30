@@ -28,6 +28,8 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y racket
       - name: Install Pollen
         run: raco pkg install --auto --batch pollen
+      - name: Verify table conversion module
+        run: raco test pollen-pilot/tables.rkt
       - name: Stage original routes
         run: |
           racket pollen-pilot/stage.rkt
