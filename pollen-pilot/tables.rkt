@@ -26,10 +26,37 @@
   (string-replace (string-replace (string-replace s "&" "&amp;") "<" "&lt;") ">" "&gt;"))
 ;; Escape text before adding a restricted set of inline elements.
 ;; Code spans are isolated so emphasis markers in examples remain literal.
-(define (prose-inline s)
+(define (emphasis s)
   (define escaped (escape-html s))
   (define strong (regexp-replace* #px"\\*\\*([^*]+)\\*\\*" escaped "<strong>\\1</strong>"))
   (regexp-replace* #px"\\*([^*]+)\\*" strong "<em>\\1</em>"))
+;; Only allow ordinary web links, fragments and local paths. Never emit a
+;; dangerous or ambiguous URI scheme from manuscript text.
+(define (safe-url? url)
+  (and (not (regexp-match? #px"[\\s\"<>]" url))
+       (or (regexp-match? #px"(?i:^https?://)" url)
+           (regexp-match? #px"(?i:^mailto:)" url)
+           (and (not (string-prefix? url "//"))
+                (not (string-contains? url "\\"))
+                (not (regexp-match? #px"^[^/?#]*:" url))))))
+(define (prose-inline s)
+  (define pattern #px"\\[([^\\[\\]]+)\\]\\(([^()\\s]+)\\)")
+  (let loop ([pos 0] [out '()])
+    (define m (regexp-match-positions pattern s pos))
+    (cond
+      [(not m) (apply string-append (reverse (cons (emphasis (substring s pos)) out)))]
+      [else
+       (define whole (car m))
+       (define label (cadr m))
+       (define target (caddr m))
+       (define url (substring s (car target) (cdr target)))
+       (define rendered
+         (if (safe-url? url)
+             (format "<a href=\"~a\">~a</a>"
+                     (escape-html url) (emphasis (substring s (car label) (cdr label))))
+             (emphasis (substring s (car whole) (cdr whole)))))
+       (loop (cdr whole)
+             (cons rendered (cons (emphasis (substring s pos (car whole))) out)))])))
 (define (inline s)
   (define pattern #px"[\x60]+")
   (let loop ([pos 0] [out '()])
@@ -105,4 +132,13 @@
   (check-equal? (inline "\x60**literal**\x60") "<code>**literal**</code>")
   (check-equal? (inline "\x60\x60a\x60b\x60\x60") "<code>a\x60b</code>")
   (check-equal? (inline "\x60<a>&\x60") "<code>&lt;a&gt;&amp;</code>")
+  (check-equal? (inline "[文档](https://example.org/a?x=1&y=2)")
+                "<a href=\"https://example.org/a?x=1&amp;y=2\">文档</a>")
+  (check-equal? (inline "[章节](../chapter.html#part)")
+                "<a href=\"../chapter.html#part\">章节</a>")
+  (check-equal? (inline "[**文档**](https://example.org)")
+                "<a href=\"https://example.org\"><strong>文档</strong></a>")
+  (check-equal? (inline "[bad](javascript:alert)") "[bad](javascript:alert)")
+  (check-equal? (inline "\x60[a](https://example.org)\x60")
+                "<code>[a](https://example.org)</code>")
 )
