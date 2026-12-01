@@ -6,7 +6,7 @@
   const chapterPage = document.body.dataset.chapter === "true";
   const prefix = document.body.dataset.root ?? (chapterPage ? "../" : "");
   const current = document.body.dataset.slug ?? (chapterPage ? decodeURIComponent(location.pathname.split("/").pop()).replace(/\.html$/, "") : "");
-  const bookTitle = config.title || "AI 时代的基本功";
+  const bookTitle = config.title || "AI \u65f6\u4ee3\u7684\u57fa\u672c\u529f";
   const storageKey = config.id || "fundamentals";
   const repository = config.repository || "turlamai/fundamentals";
   const index = entries.findIndex(e => e.slug === current);
@@ -38,19 +38,19 @@
       list.append(item);
     }
     toc?.replaceChildren(list);
-    if (count) count.textContent = matches.length + " 个章节";
+    if (count) count.textContent = matches.length + " \u4e2a\u7ae0\u8282";
   }
   search?.addEventListener("input", render);
   render();
   const nav = document.querySelector("#chapter-nav");
   if (nav && index >= 0) {
-    if (index > 0) nav.append(link(entries[index - 1], "← " + entries[index - 1].title));
+    if (index > 0) nav.append(link(entries[index - 1], "\u2190 " + entries[index - 1].title));
     const home = document.createElement("a");
     home.href = prefix + "index.html";
-    home.textContent = "返回目录";
+    home.textContent = "\u8fd4\u56de\u76ee\u5f55";
     nav.append(home);
-    if (index + 1 < entries.length) nav.append(link(entries[index + 1], entries[index + 1].title + " →"));
-    document.title = entries[index].title + " · " + bookTitle;
+    if (index + 1 < entries.length) nav.append(link(entries[index + 1], entries[index + 1].title + " \u2192"));
+    document.title = entries[index].title + " \u00b7 " + bookTitle;
   }
   document.addEventListener("keydown", event => {
     if (event.isComposing || event.altKey || event.target?.closest?.("input,textarea,select,button,[contenteditable]")) return;
@@ -62,7 +62,7 @@
   const save = (key, value) => { try { localStorage.setItem(storageKey + ":" + key, value); } catch {} };
   const settings = document.createElement("section");
   settings.className = "reader-settings";
-  settings.setAttribute("aria-label", "阅读设置");
+  settings.setAttribute("aria-label", "\u9605\u8bfb\u8bbe\u7f6e");
   function setting(label, key, options, fallback) {
     const wrapper = document.createElement("label");
     wrapper.textContent = label + " ";
@@ -77,14 +77,14 @@
     select.addEventListener("change", apply); apply();
     wrapper.append(select); settings.append(wrapper);
   }
-  setting("主题", "theme", [["auto","跟随系统"],["light","浅色"],["dark","深色"]], "auto");
-  setting("字号", "size", [["normal","标准"],["large","大"],["xlarge","特大"]], "normal");
+  setting("\u4e3b\u9898", "theme", [["auto","\u8ddf\u968f\u7cfb\u7edf"],["light","\u6d45\u8272"],["dark","\u6df1\u8272"]], "auto");
+  setting("\u5b57\u53f7", "size", [["normal","\u6807\u51c6"],["large","\u5927"],["xlarge","\u7279\u5927"]], "normal");
   document.body.prepend(settings);
   if (index >= 0) {
     const progress = document.createElement("progress");
     progress.className = "reading-progress";
     progress.max = 100;
-    progress.setAttribute("aria-label", "阅读进度");
+    progress.setAttribute("aria-label", "\u9605\u8bfb\u8fdb\u5ea6");
     document.body.prepend(progress);
     save("last", current);
     const positionKey = "position:" + current;
@@ -101,7 +101,7 @@
   } else {
     const last = entries.find(e => e.slug === get("last"));
     if (last) {
-      const resume = link(last, "继续阅读：" + last.title);
+      const resume = link(last, "\u7ee7\u7eed\u9605\u8bfb\uff1a" + last.title);
       resume.id = "book-resume";
       settings.append(resume);
     }
@@ -110,7 +110,7 @@
   function highlightScheme(code) {
     const source = code.textContent;
     const token = /;[^\r\n]*|"(?:\\[\s\S]|[^"\\])*"|#(?:lang|t|f)\b|[()[\]{}]|[^\s()[\]{}";]+|\s+|./gu;
-    const keywords = new Set(["define","define-values","define-syntax","define-syntax-rule","lambda","λ","let","let*","letrec","let-values","if","cond","case","match","begin","begin0","set!","quote","quasiquote","require","provide","module","module+","struct","for","for/list","for/fold","when","unless","and","or","syntax-rules","syntax-case","class","new","send"]);
+    const keywords = new Set(["define","define-values","define-syntax","define-syntax-rule","lambda","\u03bb","let","let*","letrec","let-values","if","cond","case","match","begin","begin0","set!","quote","quasiquote","require","provide","module","module+","struct","for","for/list","for/fold","when","unless","and","or","syntax-rules","syntax-case","class","new","send"]);
     const fragment = document.createDocumentFragment();
     for (const match of source.matchAll(token)) {
       const value = match[0];
@@ -134,11 +134,11 @@
   for (const code of document.querySelectorAll("pre > code")) {
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = "复制代码";
+    button.textContent = "\u590d\u5236\u4ee3\u7801";
     button.className = "copy-code";
     button.addEventListener("click", async () => {
-      try { await navigator.clipboard.writeText(code.textContent); button.textContent = "已复制"; }
-      catch { button.textContent = "复制失败，请手动选择"; }
+      try { await navigator.clipboard.writeText(code.textContent); button.textContent = "\u5df2\u590d\u5236"; }
+      catch { button.textContent = "\u590d\u5236\u5931\u8d25\uff0c\u8bf7\u624b\u52a8\u9009\u62e9"; }
     });
     code.parentElement.before(button);
   }
@@ -147,26 +147,26 @@
     const feedback = document.createElement("section");
     feedback.className = "book-feedback";
     const heading = document.createElement("h2");
-    heading.textContent = "读者反馈";
+    heading.textContent = "\u8bfb\u8005\u53cd\u9988";
     feedback.append(heading);
     function report(selection = "") {
       const params = new URLSearchParams({
-        title: "勘误：" + entries[index].title,
-        body: "章节：" + entries[index].title + "\n路径：" + entries[index].url + "\n" +
-          (selection ? "\n原文摘录：\n" + selection.slice(0, 1500) + "\n" : "") +
-          "\n问题描述：\n\n建议修改：\n"
+        title: "\u52d8\u8bef\uff1a" + entries[index].title,
+        body: "\u7ae0\u8282\uff1a" + entries[index].title + "\n\u8def\u5f84\uff1a" + entries[index].url + "\n" +
+          (selection ? "\n\u539f\u6587\u6458\u5f55\uff1a\n" + selection.slice(0, 1500) + "\n" : "") +
+          "\n\u95ee\u9898\u63cf\u8ff0\uff1a\n\n\u5efa\u8bae\u4fee\u6539\uff1a\n"
       });
       return "https://github.com/" + repository + "/issues/new?" + params.toString();
     }
     const issue = document.createElement("a");
     issue.href = report();
-    issue.textContent = "反馈本章问题";
+    issue.textContent = "\u53cd\u9988\u672c\u7ae0\u95ee\u9898";
     const edit = document.createElement("a");
     edit.href = "https://github.com/" + repository + "/edit/" + (config.branch || "main") + "/" + (entries[index].source || "chapters/" + encodeURIComponent(current) + ".md");
-    edit.textContent = "编辑本章";
+    edit.textContent = "\u7f16\u8f91\u672c\u7ae0";
     const selected = document.createElement("a");
     selected.hidden = true;
-    selected.textContent = "反馈选中的文字";
+    selected.textContent = "\u53cd\u9988\u9009\u4e2d\u7684\u6587\u5b57";
     feedback.append(issue, edit, selected);
     nav?.before(feedback);
     document.addEventListener("selectionchange", () => {
