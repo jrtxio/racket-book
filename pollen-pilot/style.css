@@ -54,3 +54,26 @@ pre .syntax-string { color: #b8d9a1; }
 pre .syntax-keyword { color: #ffbf9e; font-weight: 600; }
 pre .syntax-literal { color: #a8d4ff; }
 @media print { pre .syntax-comment, pre .syntax-string, pre .syntax-keyword, pre .syntax-literal { color: inherit; } }
+
+/* Quiet reading controls, using the existing warm-paper design tokens. */
+:root { --surface: #fff; --raised: #f5f3ee; --line: #ebe8e0; --line-strong: #e0dcd2; --ink-2: #4a4740; --accent-soft: #fff4ee; }
+@media (prefers-color-scheme: dark) {
+  :root { --surface: #24221d; --raised: #2c2a24; --line: #35322b; --line-strong: #3f3b33; --ink-2: #c9c3b6; --accent-soft: #382a20; }
+}
+:root[data-theme="light"] { --surface: #fff; --raised: #f5f3ee; --line: #ebe8e0; --line-strong: #e0dcd2; --ink-2: #4a4740; --accent-soft: #fff4ee; }
+:root[data-theme="dark"] { --surface: #24221d; --raised: #2c2a24; --line: #35322b; --line-strong: #3f3b33; --ink-2: #c9c3b6; --accent-soft: #382a20; }
+.reader-settings { border-color: var(--line); background: var(--surface); font-size: .875rem; color: var(--ink-2); }
+.reader-settings button, .reader-settings select, input[type="search"] { min-height: 44px; border-color: var(--line-strong); border-radius: 6px; background: var(--bg); }
+.reader-settings button:hover, .reader-settings select:hover { background: var(--raised); border-color: var(--accent); }
+#book-search { display: block; width: 100%; margin-block: 8px 12px; padding-inline: 12px; }
+#book-count, #book-toc small { color: var(--ink-2); font-size: .875rem; }
+#book-toc li { margin-block: 4px; }
+#book-toc a { display: inline-block; padding: 8px; border-radius: 6px; text-decoration-thickness: 1px; text-underline-offset: .2em; }
+#book-toc a:hover { background: var(--raised); }
+#book-toc a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
+main :not(pre) > code { background: var(--raised); border-radius: 4px; padding: 2px 4px; }
+main th { background: var(--raised); }
+main th, main td { border-color: var(--line-strong); }
+#chapter-nav a { padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: 6px; }
+#chapter-nav a:hover { background: var(--raised); }
+@media print { main :not(pre) > code, main th { background: transparent; } }
