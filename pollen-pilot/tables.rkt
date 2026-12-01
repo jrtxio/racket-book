@@ -4,16 +4,52 @@
 ;; Markdown pipe tables with an explicit separator row. Do not touch fenced code.
 (define (cells line)
   (define s (string-trim line))
-  (and (string-prefix? s "|") (string-suffix? s "|")
-       (let ([parts (string-split (substring s 1 (sub1 (string-length s))) "|" #:trim? #f)])
-         (map string-trim parts))))
+  (and (>= (string-length s) 2)
+       (string-prefix? s "|") (string-suffix? s "|")
+       ;; Treat escaped pipes as data, including escaped pipes in code spans.
+       (let loop ([chars (string->list (substring s 1 (sub1 (string-length s))))]
+                  [cell '()] [parts '()])
+         (cond
+           [(null? chars)
+            (reverse (cons (string-trim (list->string (reverse cell))) parts))]
+           [(and (char=? (car chars) #\\)
+                 (pair? (cdr chars))
+                 (char=? (cadr chars) #\|))
+            (loop (cddr chars) (cons #\| cell) parts)]
+           [(char=? (car chars) #\|)
+            (loop (cdr chars) '()
+                  (cons (string-trim (list->string (reverse cell))) parts))]
+           [else (loop (cdr chars) (cons (car chars) cell) parts)]))))
 (define (separator? row)
   (and row (andmap (lambda (s) (regexp-match? #px"^:?-{3,}:?$" s)) row)))
 (define (escape-html s)
   (string-replace (string-replace (string-replace s "&" "&amp;") "<" "&lt;") ">" "&gt;"))
-(define (inline s)
+;; Escape text before adding a restricted set of inline elements.
+;; Code spans are isolated so emphasis markers in examples remain literal.
+(define (prose-inline s)
   (define escaped (escape-html s))
-  (regexp-replace* #px"[\x60]([^\x60]+)[\x60]" escaped "<code>\\1</code>"))
+  (define strong (regexp-replace* #px"\\*\\*([^*]+)\\*\\*" escaped "<strong>\\1</strong>"))
+  (regexp-replace* #px"\\*([^*]+)\\*" strong "<em>\\1</em>"))
+(define (inline s)
+  (define pattern #px"[\x60]+")
+  (let loop ([pos 0] [out '()])
+    (define opening (regexp-match-positions pattern s pos))
+    (cond
+      [(not opening)
+       (apply string-append (reverse (cons (prose-inline (substring s pos)) out)))]
+      [else
+       (define span (car opening))
+       (define start (car span))
+       (define end (cdr span))
+       (define closing
+         (for/first ([candidate (in-list (regexp-match-positions* pattern s end))]
+                     #:when (= (- (cdr candidate) (car candidate)) (- end start)))
+           candidate))
+       (if closing
+           (loop (cdr closing)
+                 (cons (string-append "<code>" (escape-html (substring s end (car closing))) "</code>")
+                       (cons (prose-inline (substring s pos start)) out)))
+           (apply string-append (reverse (cons (prose-inline (substring s pos)) out))))])))
 (define (alignment s)
   (cond [(and (string-prefix? s ":") (string-suffix? s ":")) "center"]
         [(string-suffix? s ":") "right"]
@@ -63,4 +99,10 @@
   (check-true (string-contains? (publication-tables "| A | B |\n|---|---:|\n| x | y |") "<table>"))
   (check-true (string-contains? (publication-tables "| A | B |\n|---|---:|\n| x | y |") "text-align:right"))
   (define fenced "\x60\x60\x60\n| A | B |\n|---|---|\n\x60\x60\x60")
-  (check-equal? (publication-tables fenced) fenced))
+  (check-equal? (publication-tables fenced) fenced)
+  (check-equal? (cells "| a\\|b | c |") '("a|b" "c"))
+  (check-equal? (inline "**bold** and *italic*") "<strong>bold</strong> and <em>italic</em>")
+  (check-equal? (inline "\x60**literal**\x60") "<code>**literal**</code>")
+  (check-equal? (inline "\x60\x60a\x60b\x60\x60") "<code>a\x60b</code>")
+  (check-equal? (inline "\x60<a>&\x60") "<code>&lt;a&gt;&amp;</code>")
+)
