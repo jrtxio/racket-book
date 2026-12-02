@@ -66,7 +66,7 @@
     (display "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><link rel=\"icon\" href=\"/icon.svg\" type=\"image/svg+xml\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Racket 编程入门 · 吉人</title><link rel=\"stylesheet\" href=\"style.css\"></head><body><main><h1>Racket 编程入门</h1><p>作者：吉人</p><h2>全书目录</h2><nav aria-label=\"分卷目录\"><ul><li><a href=\"book/preface/\">写在前面</a></li>" out)
     (for ([part (in-list parts)] [title (in-list part-titles)] [number (in-naturals 1)])
       (define count (count-part part))
-      (fprintf out "<li><a href=\"book/~a/\">~a</a> · ~a 篇</li>" part
+      (fprintf out "<li><a href=\"book/~a/\">~a</a><span class=\"volume-count\">~a 篇</span></li>" part
                (escape-html (if (string=? part "appendix") title (format "第 ~a 部 · ~a" number title))) count))
     (display "</ul></nav><label for=\"book-search\">搜索全书</label><input id=\"book-search\" type=\"search\"><p id=\"book-count\" role=\"status\"></p><nav id=\"book-toc\" aria-label=\"章节目录\"><ol>" out)
     (for ([entry (in-list entries)])

@@ -77,3 +77,18 @@ main th, main td { border-color: var(--line-strong); }
 #chapter-nav a { padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: 6px; }
 #chapter-nav a:hover { background: var(--raised); }
 @media print { main :not(pre) > code, main th { background: transparent; } }
+
+/* Directory rows: manuscript titles already carry their own numbering. */
+#book-toc > ol, nav[aria-label="分卷目录"] > ul { list-style: none; padding: 0; margin: 16px 0 24px; }
+#book-toc > ol > li, nav[aria-label="分卷目录"] > ul > li { margin: 0; border-bottom: 1px solid var(--line); }
+#book-toc a { display: block; padding: 12px 8px; text-decoration: none; overflow-wrap: anywhere; }
+#book-toc a:hover, #book-toc a:focus-visible { text-decoration: underline; }
+#book-toc small { padding: 0 8px 12px; overflow-wrap: anywhere; }
+nav[aria-label="分卷目录"] > ul > li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 8px; }
+nav[aria-label="分卷目录"] a { flex: 1; min-width: 0; overflow-wrap: anywhere; text-decoration: none; }
+nav[aria-label="分卷目录"] a:hover { text-decoration: underline; }
+nav[aria-label="分卷目录"] .volume-count { flex: none; color: var(--ink-2); font-size: .875rem; }
+body:not([data-chapter="true"]) main > h1:first-child { margin-block-start: 8px; }
+@media (max-width: 600px) {
+  #book-toc a, nav[aria-label="分卷目录"] > ul > li { padding-inline: 4px; }
+}
