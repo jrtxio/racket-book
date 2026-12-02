@@ -92,3 +92,26 @@ body:not([data-chapter="true"]) main > h1:first-child { margin-block-start: 8px;
 @media (max-width: 600px) {
   #book-toc a, nav[aria-label="分卷目录"] > ul > li { padding-inline: 4px; }
 }
+
+/* Shared reader shell: navigation and search belong above the manuscript. */
+.reader-settings { box-sizing: border-box; justify-content: flex-start; gap: 12px; max-width: none; position: relative; padding: 12px clamp(16px, 4vw, 48px); }
+.reader-brand { color: var(--ink); font-weight: 650; text-decoration: none; margin-inline-end: auto; min-width: 0; overflow-wrap: anywhere; }
+.reader-search { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.reader-search label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.reader-search #book-search { width: clamp(180px, 22vw, 300px); margin: 0; }
+.reader-settings > label { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.reader-directory { box-sizing: border-box; max-width: 72ch; margin: 12px auto 0; padding: 0 24px; }
+.reader-directory > summary { color: var(--accent); }
+.reader-directory[open] { padding-block-end: 12px; border-bottom: 1px solid var(--line); }
+.reader-directory #book-toc { max-height: min(48vh, 28rem); overflow-y: auto; overscroll-behavior: contain; }
+main { box-sizing: content-box; padding-block-start: clamp(24px, 4vw, 48px); }
+main > nav:first-child { font-size: .875rem; }
+@media (max-width: 760px) {
+  .reader-settings { gap: 8px; padding: 10px 16px; }
+  .reader-brand { flex-basis: 100%; }
+  .reader-search { flex: 1 1 100%; }
+  .reader-search #book-search { width: 100%; }
+  .reader-directory { padding-inline: 16px; }
+  main { padding: 24px 16px; }
+}
+@media print { .reader-directory { display: none; } }
