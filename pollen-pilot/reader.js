@@ -79,6 +79,38 @@
   }
   setting("\u4e3b\u9898", "theme", [["auto","\u8ddf\u968f\u7cfb\u7edf"],["light","\u6d45\u8272"],["dark","\u6df1\u8272"]], "auto");
   setting("\u5b57\u53f7", "size", [["normal","\u6807\u51c6"],["large","\u5927"],["xlarge","\u7279\u5927"]], "normal");
+  const brand = document.createElement("a");
+  brand.className = "reader-brand";
+  brand.href = prefix + "index.html";
+  brand.textContent = bookTitle;
+  settings.prepend(brand);
+  if (search) {
+    const directory = search.closest("details");
+    const label = document.querySelector('label[for="book-search"]');
+    const searchGroup = document.createElement("div");
+    searchGroup.className = "reader-search";
+    if (label) searchGroup.append(label);
+    search.placeholder = "搜索全书";
+    searchGroup.append(search);
+    brand.after(searchGroup);
+    if (directory) {
+      directory.classList.add("reader-directory");
+      const summary = directory.querySelector("summary");
+      if (summary) summary.textContent = "全书目录";
+      document.querySelector("main")?.before(directory);
+    }
+    const volumes = document.querySelector('nav[aria-label="分卷目录"]');
+    search.addEventListener("input", () => {
+      if (directory && search.value.trim()) directory.open = true;
+      if (volumes) volumes.hidden = Boolean(search.value.trim());
+    });
+    search.addEventListener("keydown", event => {
+      if (event.key === "Enter" && search.value.trim()) {
+        event.preventDefault();
+        toc?.querySelector("a")?.focus();
+      }
+    });
+  }
   document.body.prepend(settings);
   if (index >= 0) {
     const progress = document.createElement("progress");
