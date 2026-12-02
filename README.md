@@ -133,26 +133,22 @@ Every page has a feedback box: readers can report an issue with the page — or 
 
 ## Quick Start
 
-Install Racket, then run from the repository root:
+Use full Racket 9.3. Install the pinned Folio revision from the [build guide](pollen-pilot/README.md), then run from this repository:
 
-```bash
-raco pkg install --auto pollen
-racket pollen-pilot/stage.rkt
-cd pollen-pilot
-find book -name '*.html.pmd' -exec raco pollen render {} \;
-cp -a ../public/. .
-python3 -m http.server 8765
+```sh
+raco folio build
+raco folio check
+python3 -m http.server 8765 --directory dist
 ```
 
-Open http://localhost:8765/. The production workflow assembles the static output in `dist/`. Node.js is only used for development checks.
 
 ## Project Structure
 
 - `content/`: original book chapters
-- `pollen-pilot/`: publisher, reader and validation
+- `pollen-pilot/`: book routes, source adaptation and editorial checks
 - `public/`: static assets
 - `scripts/`, `tests/`: content and example checks
-- `design/`: design contract and prototypes
+- `design/`: book design contract and live preview instructions
 
 
 ## Adding / Editing a Chapter

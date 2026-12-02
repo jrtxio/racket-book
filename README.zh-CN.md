@@ -147,26 +147,22 @@
 
 ## 快速开始
 
-安装 Racket 后，在仓库根目录执行：
+使用 Racket 9.3 完整发行版。按[构建指南](pollen-pilot/README.md)安装固定版本的 Folio，然后在书籍仓运行：
 
-```bash
-raco pkg install --auto pollen
-racket pollen-pilot/stage.rkt
-cd pollen-pilot
-find book -name '*.html.pmd' -exec raco pollen render {} \;
-cp -a ../public/. .
-python3 -m http.server 8765
+```sh
+raco folio build
+raco folio check
+python3 -m http.server 8765 --directory dist
 ```
 
-访问 http://localhost:8765/。生产工作流将静态站点组装到 `dist/`。Node.js 仅用于开发检查。
 
 ## 项目结构
 
 - `content/`：原始书稿
-- `pollen-pilot/`：出版、阅读组件和验收
+- `pollen-pilot/`：书籍路由、原稿适配和书籍专用检查
 - `public/`：静态资源
 - `scripts/`、`tests/`：内容和示例检查
-- `design/`：设计规范和原型
+- `design/`：书籍设计契约与实际预览指南
 
 ## 新增 / 编辑章节
 
