@@ -1,6 +1,6 @@
 # Racket Programming
 
-**《Racket 编程入门——从零基础到独立开发应用》** — an online book about the Racket programming language, written in Chinese. It runs from the first principles of computation, through functional and imperative programming, object-oriented GUIs and language design with macros and `#lang`, all the way to shipping real applications. Built with Next.js and MDX.
+**《Racket 编程入门——从零基础到独立开发应用》** — an online book about the Racket programming language, written in Chinese. It runs from the first principles of computation, through functional and imperative programming, object-oriented GUIs and language design with macros and `#lang`, all the way to shipping real applications. Published with Racket and Pollen.
 
 ![MDX](https://img.shields.io/badge/MDX-1B1C1D?logo=mdx&logoColor=white) [![License](https://img.shields.io/badge/license-CC%20BY--NC--SA%204.0-blue)](LICENSE)
 
@@ -127,55 +127,37 @@ Every page has a feedback box: readers can report an issue with the page — or 
 
 ## Tech Stack
 
-- **Framework**: Next.js 16 (App Router, static export)
-- **Styling**: Tailwind CSS
-- **Content**: MDX
-- **Code Highlighting**: rehype-highlight
+- Racket and Pollen for static publishing
+- Markdown/MDX source, shared CSS and lightweight browser JavaScript
+- GitHub Pages hosting
 
 ## Quick Start
 
-### 1. Clone
+Install Racket, then run from the repository root:
 
 ```bash
-git clone https://github.com/turlamai/racket-programming.git
-cd racket-programming
+raco pkg install --auto pollen
+racket pollen-pilot/stage.rkt
+cd pollen-pilot
+find book -name '*.html.pmd' -exec raco pollen render {} \;
+cp -a ../public/. .
+python3 -m http.server 8765
 ```
 
-### 2. Install & run
-
-```bash
-npm install
-npm run dev
-```
-
-The dev server starts at `http://localhost:3000`.
-
-### 3. Build
-
-```bash
-npm run build
-```
-
-Generates a static site in the `dist/` directory.
+Open http://localhost:8765/. The production workflow assembles the static output in `dist/`. Node.js is only used for development checks.
 
 ## Project Structure
 
-```
-racket-programming/
-├── app/            # Next.js App Router pages / layouts
-│   └── book/[part]/chapter/[slug]/   # Dynamic chapter routes
-├── components/     # React components
-├── content/        # Book chapters as MDX (part-1 ... part-7, appendix)
-├── public/images/  # Figures referenced by chapters
-├── lib/            # Helpers (content index, etc.)
-├── scripts/        # build-content.js generates lib/content-data.json
-├── next.config.js
-└── package.json
-```
+- `content/`: original book chapters
+- `pollen-pilot/`: publisher, reader and validation
+- `public/`: static assets
+- `scripts/`, `tests/`: content and example checks
+- `design/`: design contract and prototypes
+
 
 ## Adding / Editing a Chapter
 
-Chapters live under `content/<part-id>/`. The build step (`scripts/build-content.js`, runs automatically on `dev`/`build`) scans every part directory and regenerates `lib/content-data.json`.
+Chapters live under `content/<part-id>/`. The Racket staging step scans the source directories and regenerates the chapter index.
 
 1. Create or edit a `.mdx` file under `content/part-N/` (or `content/appendix/`)
 2. The first line `# Title` becomes the chapter title
