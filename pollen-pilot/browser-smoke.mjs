@@ -31,6 +31,8 @@ try {
   assert.deepEqual(await page.locator('.reader-settings select').first().locator('option').allTextContents(), ['跟随系统','浅色','深色']);
   assert.deepEqual(await page.locator('.reader-settings select').nth(1).locator('option').allTextContents(), ['标准','大','特大']);
   assert.equal(await page.locator('#book-count').textContent(), '64 个章节');
+  assert.equal(await page.locator('.reader-settings #book-search').count(), 1);
+  assert.ok(await page.locator('#book-search').evaluate(el => el.getBoundingClientRect().bottom <= document.querySelector('main').getBoundingClientRect().top));
   const firstTitle = await links.first().innerText();
   await page.locator('#book-search').fill(firstTitle);
   assert.ok(await links.count() > 0);
@@ -39,6 +41,12 @@ try {
   assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
   await links.first().click();
   await page.locator('#chapter-nav a').first().waitFor();
+  assert.equal(await page.locator('.reader-settings #book-search').count(), 1);
+  assert.equal(await page.locator('.reader-directory').count(), 1);
+  await page.locator('#book-search').fill(firstTitle);
+  assert.equal(await page.locator('.reader-directory').evaluate(el => el.open), true);
+  await page.locator('#book-search').fill('');
+  await page.locator('.reader-directory summary').click();
   assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
   assert.ok(await page.locator('.book-feedback a').count() >= 2);
   assert.match(await page.locator('.book-feedback a').nth(1).getAttribute('href'), /turlamai\/racket-programming\/edit\/master\/content\/preface[.]mdx$/);
