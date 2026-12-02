@@ -39,7 +39,7 @@ jobs:
         run: racket tests/ffi-smoke.rkt
 
       - name: Install Pollen
-        run: raco pkg install --auto --batch pollen
+        run: raco pkg install --auto --batch --no-docs pollen
 
       - name: Render and verify publication
         run: |

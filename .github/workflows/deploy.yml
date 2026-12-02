@@ -28,7 +28,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y racket
 
       - name: Install Pollen
-        run: raco pkg install --auto --batch pollen
+        run: raco pkg install --auto --batch --no-docs pollen
 
       - name: Stage and render book
         run: |
