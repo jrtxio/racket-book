@@ -40,7 +40,7 @@
     toc?.replaceChildren(list);
     if (count) count.textContent = matches.length + " \u4e2a\u7ae0\u8282";
   }
-  search?.addEventListener("input", render);
+
   render();
   const nav = document.querySelector("#chapter-nav");
   if (nav && index >= 0) {
@@ -52,12 +52,6 @@
     if (index + 1 < entries.length) nav.append(link(entries[index + 1], entries[index + 1].title + " \u2192"));
     document.title = entries[index].title + " \u00b7 " + bookTitle;
   }
-  document.addEventListener("keydown", event => {
-    if (event.isComposing || event.altKey || event.target?.closest?.("input,textarea,select,button,[contenteditable]")) return;
-    if (event.key === "/" || ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k")) {
-      event.preventDefault(); if (search) { const panel = search.closest("details"); if (panel) panel.open = true; search.focus(); }
-    }
-  });
   const get = key => { try { return localStorage.getItem(storageKey + ":" + key); } catch { return null; } };
   const save = (key, value) => { try { localStorage.setItem(storageKey + ":" + key, value); } catch {} };
   const settings = document.createElement("section");
@@ -84,32 +78,126 @@
   brand.href = prefix + "index.html";
   brand.textContent = bookTitle;
   settings.prepend(brand);
-  if (search) {
+  const main = document.querySelector("main");
+  if (search && toc && main) {
     const directory = search.closest("details");
     const label = document.querySelector('label[for="book-search"]');
-    const searchGroup = document.createElement("div");
-    searchGroup.className = "reader-search";
-    if (label) searchGroup.append(label);
-    search.placeholder = "搜索全书";
-    searchGroup.append(search);
-    brand.after(searchGroup);
-    if (directory) {
-      directory.classList.add("reader-directory");
-      const summary = directory.querySelector("summary");
-      if (summary) summary.textContent = "全书目录";
-      document.querySelector("main")?.before(directory);
+    const button = (text, cls) => {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.className = cls; return b;
+    };
+    const dialog = document.createElement("dialog");
+    dialog.className = "reader-search-dialog";
+    dialog.setAttribute("aria-label", "搜索全书");
+    const close = button("关闭", "reader-close");
+    const results = document.createElement("ol");
+    results.className = "reader-results";
+    const status = document.createElement("p");
+    status.setAttribute("role", "status");
+    search.placeholder = "搜索章节、正文或代码";
+    if (label) dialog.append(label);
+    dialog.append(search, close, status, results);
+    document.body.append(dialog);
+    const trigger = button("搜索全书 · Ctrl/⌘ K", "reader-search-trigger");
+    brand.after(trigger);
+    function openSearch() { if (!dialog.open) dialog.showModal(); search.focus(); }
+    trigger.addEventListener("click", openSearch);
+    close.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", e => { if (e.target === dialog) dialog.close(); });
+    dialog.addEventListener("close", () => trigger.focus());
+    function highlight(node, text, q) {
+      const at = text.toLocaleLowerCase().indexOf(q);
+      if (at < 0) { node.textContent = text; return; }
+      const mark = document.createElement("mark");
+      mark.textContent = text.slice(at, at + q.length);
+      node.append(text.slice(0, at), mark, text.slice(at + q.length));
     }
-    const volumes = document.querySelector('nav[aria-label="分卷目录"]');
-    search.addEventListener("input", () => {
-      if (directory && search.value.trim()) directory.open = true;
-      if (volumes) volumes.hidden = Boolean(search.value.trim());
-    });
-    search.addEventListener("keydown", event => {
-      if (event.key === "Enter" && search.value.trim()) {
-        event.preventDefault();
-        toc?.querySelector("a")?.focus();
+    function searchResults() {
+      const q = search.value.trim().toLocaleLowerCase();
+      results.replaceChildren();
+      if (!q) { status.textContent = "输入关键字搜索全书"; return; }
+      const matches = entries.filter(e => (e.title + "\n" + e.text).toLocaleLowerCase().includes(q));
+      status.textContent = matches.length + " 个匹配章节";
+      for (const entry of matches) {
+        const li = document.createElement("li");
+        const a = link(entry);
+        a.removeAttribute("aria-current");
+        a.replaceChildren(); highlight(a, entry.title, q);
+        const at = entry.text.toLocaleLowerCase().indexOf(q);
+        if (at >= 0) {
+          const snippet = document.createElement("small");
+          highlight(snippet, entry.text.slice(Math.max(0, at - 35), at + q.length + 65), q);
+          a.append(snippet);
+          const url = new URL(a.href);
+          url.hash = ":~:text=" + encodeURIComponent(entry.text.slice(at, at + q.length)).replace(/-/g, "%2D");
+          a.href = url.href;
+        }
+        li.append(a); results.append(li);
+      }
+    }
+    search.addEventListener("input", searchResults);
+    searchResults();
+    dialog.addEventListener("keydown", e => {
+      const links = [...results.querySelectorAll("a")];
+      const i = links.indexOf(document.activeElement);
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const next = e.key === "ArrowDown" ? i + 1 : i - 1;
+        if (next < 0) search.focus(); else links[Math.min(next, links.length - 1)]?.focus();
+      } else if (e.key === "Enter" && e.target === search && links.length) {
+        e.preventDefault(); links[0].click();
       }
     });
+    document.addEventListener("keydown", e => {
+      if (e.isComposing || e.altKey) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" ||
+          e.key === "/" && !e.target.closest("input,textarea,select,[contenteditable]")) {
+        e.preventDefault(); openSearch();
+      }
+    });
+    if (directory) {
+      const sidebar = document.createElement("aside");
+      sidebar.className = "reader-sidebar";
+      sidebar.id = "reader-sidebar";
+      sidebar.setAttribute("aria-label", "全书目录");
+      const title = document.createElement("h2"); title.textContent = "全书目录";
+      const dismiss = button("关闭目录", "reader-sidebar-close"); sidebar.append(title, dismiss, count, toc);
+      directory.remove();
+      const layout = document.createElement("div"); layout.className = "reader-layout";
+      main.before(layout); layout.append(sidebar, main);
+      const outline = document.createElement("nav");
+      outline.className = "reader-outline"; outline.setAttribute("aria-label", "本章内容");
+      const heading = document.createElement("h2"); heading.textContent = "本章内容"; outline.append(heading);
+      const used = new Set([...document.querySelectorAll("[id]")].map(el => el.id));
+      const anchors = [];
+      for (const [i, h] of [...main.querySelectorAll("h2,h3")].entries()) {
+        if (!h.id) { let id = "section-" + (i + 1); while (used.has(id)) id += "-"; h.id = id; used.add(id); }
+        const a = document.createElement("a"); a.href = "#" + encodeURIComponent(h.id); a.textContent = h.textContent;
+        if (h.tagName === "H3") a.className = "subsection";
+        outline.append(a); anchors.push([h,a]);
+      }
+      layout.append(outline);
+      if (!anchors.length) outline.hidden = true;
+      const updateOutline = () => {
+        let active = anchors[0];
+        for (const pair of anchors) if (pair[0].getBoundingClientRect().top <= 110) active = pair;
+        for (const pair of anchors) if (pair === active) pair[1].setAttribute("aria-current","location"); else pair[1].removeAttribute("aria-current");
+      };
+      window.addEventListener("scroll", updateOutline, {passive:true}); updateOutline();
+      const toggle = button("目录", "reader-menu"); toggle.setAttribute("aria-controls", sidebar.id);
+      toggle.setAttribute("aria-expanded", "false"); settings.prepend(toggle);
+      dismiss.addEventListener("click", () => { layout.classList.remove("directory-open"); toggle.setAttribute("aria-expanded","false"); toggle.focus(); });
+      toggle.addEventListener("click", () => {
+        const open = layout.classList.toggle("directory-open"); toggle.setAttribute("aria-expanded", String(open));
+      });
+      document.addEventListener("keydown", e => {
+        if (e.key === "Escape" && !dialog.open) { layout.classList.remove("directory-open"); toggle.setAttribute("aria-expanded","false"); }
+      });
+      const focus = button("沉浸阅读", "reader-focus"); settings.append(focus);
+      focus.setAttribute("aria-pressed","false");
+      focus.addEventListener("click", () => {
+        const on = layout.classList.toggle("reader-focus-mode"); focus.setAttribute("aria-pressed", String(on));
+      });
+    }
   }
   document.body.prepend(settings);
   if (index >= 0) {
@@ -211,7 +299,7 @@
     });
   }
   document.addEventListener("keydown", event => {
-    if (index < 0 || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
+    if (document.querySelector("dialog[open]") || index < 0 || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
         event.target?.closest?.("a,input,textarea,select,button,[contenteditable]") || window.getSelection()?.toString()) return;
     const next = event.key === "ArrowLeft" ? index - 1 : event.key === "ArrowRight" ? index + 1 : -1;
     if (next >= 0 && next < entries.length && ["ArrowLeft","ArrowRight"].includes(event.key)) {
