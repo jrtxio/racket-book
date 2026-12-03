@@ -1,4 +1,4 @@
-name: Verify book
+name: Verify and publish the book
 
 on:
   pull_request:
@@ -11,46 +11,35 @@ permissions:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: turlamai/folio/.github/actions/build-book@94d2e5a269c4b0f31f3f4032bd3f2db9e6aac5f6
         with:
-          node-version: '22'
-          cache: 'npm'
-
-      - name: Setup Racket 9.3
-        uses: Bogdanp/setup-racket@v1.15
+          browser-config: pollen-pilot/reader-test.json
+          checks: scripts/check-book
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          version: '9.3'
+          name: publication
+          path: dist/
+          include-hidden-files: true
+      - name: Upload Pages artifact
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+        with:
+          path: dist
 
-      - name: Install site dependencies
-        run: npm ci
-
-      - name: Check content metadata and links
-        run: npm run check:content
-
-      - name: Parse every Racket code block
-        run: npm run check:racket
-
-      - name: Execute selected textbook regression examples
-        run: node scripts/check-book-examples.js
-
-      - name: Run Web examples smoke test
-        run: racket tests/web-smoke.rkt
-
-      - name: Run FFI memory smoke test
-        run: racket tests/ffi-smoke.rkt
-
-      - name: Type-check site
-        run: npm run typecheck
-
-      - name: Build static site
-        run: npm run build
-
-      - name: Audit npm dependencies
-        if: always()
-        run: npm audit --audit-level=low
+  deploy:
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    needs: verify
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    concurrency: github-pages
+    steps:
+      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+        id: pages

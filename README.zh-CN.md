@@ -1,6 +1,6 @@
 # Racket 编程入门
 
-《Racket 编程入门——从零基础到独立开发应用》——一本关于 Racket 编程语言的在线书籍。从计算的第一性原理出发，经函数式与命令式编程、面向对象的 GUI、用宏和 `#lang` 做语言设计，一路走到工程化与上线实战。使用 Next.js 与 MDX 构建。
+《Racket 编程入门——从零基础到独立开发应用》——一本关于 Racket 编程语言的在线书籍。从计算的第一性原理出发，经函数式与命令式编程、面向对象的 GUI、用宏和 `#lang` 做语言设计，一路走到工程化与上线实战。使用 Racket 与 Pollen 出版。
 
 ![MDX](https://img.shields.io/badge/MDX-1B1C1D?logo=mdx&logoColor=white) [![License](https://img.shields.io/badge/license-CC%20BY--NC--SA%204.0-blue)](LICENSE)
 
@@ -144,55 +144,32 @@
 
 ## 技术栈
 
-- **框架**：Next.js 16（App Router，静态导出）
-- **样式**：Tailwind CSS
-- **内容**：MDX
-- **代码高亮**：rehype-highlight
+- Racket 与 Pollen 静态出版
+- Markdown/MDX 原稿、共享 CSS 和轻量浏览器 JavaScript
+- GitHub Pages 托管
 
 ## 快速开始
 
-### 1. 克隆
+使用 Racket 9.3 完整发行版。按[构建指南](pollen-pilot/README.md)安装固定版本的 Folio，然后在书籍仓运行：
 
-```bash
-git clone https://github.com/turlamai/racket-programming.git
-cd racket-programming
+```sh
+raco folio build
+raco folio check
+python3 -m http.server 8765 --directory dist
 ```
 
-### 2. 安装并运行
-
-```bash
-npm install
-npm run dev
-```
-
-开发服务器启动在 `http://localhost:3000`。
-
-### 3. 构建
-
-```bash
-npm run build
-```
-
-在 `dist/` 目录生成静态站点。
 
 ## 项目结构
 
-```
-racket-programming/
-├── app/            # Next.js App Router 页面与布局
-│   └── book/[part]/chapter/[slug]/   # 动态章节路由
-├── components/     # React 组件
-├── content/        # 章节正文 MDX（part-1 ... part-7、appendix）
-├── public/images/  # 章节引用的图片
-├── lib/            # 辅助函数（内容索引等）
-├── scripts/        # build-content.js 生成 lib/content-data.json
-├── next.config.js
-└── package.json
-```
+- `content/`：原始书稿
+- `pollen-pilot/`：书籍路由、原稿适配和书籍专用检查
+- `public/`：静态资源
+- `scripts/`、`tests/`：内容和示例检查
+- `design/`：书籍设计契约与实际预览指南
 
 ## 新增 / 编辑章节
 
-章节放在 `content/<part-id>/` 下。构建步骤（`scripts/build-content.js`，`dev`/`build` 时自动执行）扫描各 part 目录，重新生成 `lib/content-data.json`。
+章节放在 `content/<part-id>/` 下。Racket 出版转换阶段扫描源目录并重新生成章节索引。
 
 1. 在 `content/part-N/`（或 `content/appendix/`）下新建或编辑 `.mdx` 文件
 2. 第 1 行 `# 标题` 作为章节标题
