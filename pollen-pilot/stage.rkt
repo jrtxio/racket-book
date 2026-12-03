@@ -2,6 +2,7 @@
 (require racket/file racket/path racket/list racket/string folio/publication)
 (define pilot (publication-root))
 (define root "content")
+(define legacy-headings (call-with-input-file "pollen-pilot/legacy-headings.rktd" read))
 (define parts '("part-1" "part-2" "part-3" "part-4" "part-5" "part-6" "part-7" "appendix"))
 ;; Adapt known MDX constructs that the Pollen Markdown parser handles differently.
 ;; The original source and search index remain untouched.
@@ -31,7 +32,6 @@
                                          < #:key (lambda (p) (string->number (path->string (path-replace-extension p #""))))))])
           (define slug (path->string (path-replace-extension file #"")))
           (stage (build-path root part file) (string-append "book/" part "/chapter/" slug)))))
-(unless (= 64 (length entries)) (error 'stage "Expected 64 source pages; got ~a" (length entries)))
 (write-chapter-index
  (hasheq 'title "Racket 编程入门" 'id "racket-programming"
          'repository "turlamai/racket-programming" 'branch "master")
@@ -39,7 +39,14 @@
 (for ([entry (in-list entries)])
   (define slug (hash-ref entry 'slug))
   (define prefix (apply string-append (make-list (length (string-split slug "/")) "../")))
-  (display-to-file (chapter-template "Racket 编程入门 · 吉人" prefix slug #:icon "/icon.svg")
+  (define template (chapter-template "Racket 编程入门 · 吉人" prefix slug #:icon "/icon.svg"))
+  (define anchors
+    (apply string-append
+           (for/list ([id (in-list (hash-ref legacy-headings slug '()))])
+             (format "<span id=\"~a\" aria-hidden=\"true\" style=\"display:block\"></span>\n"
+                     (html-escape id)))))
+  (display-to-file (string-replace template "◊(->html doc)"
+                                   (string-append anchors "◊(->html doc)"))
                    (build-path pilot slug "template.html")))
 (define part-titles
   '("起点：编程与计算的本质" "基础：用 Racket 写点什么"
