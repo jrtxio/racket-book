@@ -5,6 +5,9 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const manifest = [
+  [10, 'task-function-design', ['(define (complete-task t)', '(define (reopen-task t)']],
+  [10, 'lexical-scope', ['(define (call-with-offset offset)']],
+  [13, 'for-list', ['(define (double-evens/for xs)']],
   [7, 'data-collections', ['(define readings (vector']],
   [9, 'first-task-model', ['(struct task (id title done?)', '(define second-task (task 2']],
   [22, 'mini-interpreter', ['(struct num (value)', '(struct bool (value)', '(define (parse datum)', '(module+ test']],
@@ -33,6 +36,7 @@ const manifest = [
   [59, 'task-model', ['(define (add-task tasks title)']],
 ];
 const multi = [
+  [13, 'task-core-module', {'task-core.rkt': ['(provide (struct-out task)'], 'task-core-test.rkt': ['(require rackunit "task-core.rkt")']}, 'task-core-test.rkt'],
   [18, 'case-lambda-contract', {'report.rkt': ['(define report-cost'], 'report-test.rkt': ['(require rackunit "report.rkt")']}, 'report-test.rkt'],
   [46, 'module-contract', {'temperature.rkt': ['(define (celsius->fahrenheit c)'], 'temperature-test.rkt': ['(require rackunit "temperature.rkt")']}, 'temperature-test.rkt'],
   [42, 'local-language', {'hello.rkt': ['(define-syntax-rule (hello-module-begin'], 'main.rkt': ['#lang s-exp "hello.rkt"']}, 'main.rkt', "你好\n世界\n(+ 1 2)\n"],
@@ -70,7 +74,7 @@ try {
   }
   for (const [chapter, name, files, entry, expected] of multi) {
     try {
-      const part = chapter <= 22 ? 3 : chapter <= 42 ? 6 : 7;
+      const part = chapter <= 5 ? 1 : chapter <= 13 ? 2 : chapter <= 22 ? 3 : chapter <= 26 ? 4 : chapter <= 34 ? 5 : chapter <= 42 ? 6 : 7;
       const source = path.join(root, 'content', 'part-' + part, chapter + '.mdx');
       const blocks = [...fs.readFileSync(source, 'utf8').matchAll(/^```racket[ \t]*\r?\n([\s\S]*?)^```[ \t]*\r?$/gm)].map(m => m[1]);
       const folder = fs.mkdtempSync(path.join(temp, name + '-'));

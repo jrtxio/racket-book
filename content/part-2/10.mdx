@@ -22,6 +22,57 @@ square 是过程的名字，x 是形参，调用时传入的 5 是实参。每�
 
 也可以在交互区调用 `(square 3)`，得到 9。调用时传错参数数量或传入不适合乘法的值，会产生错误。普通 Racket 不要求在参数列表中声明静态类型。
 
+## 先设计函数，再写函数体
+
+第 9 章用结构体描述了一条任务。现在来设计第一条业务规则：完成任务。写代码之前，先把问题说准确。
+
+1. **数据定义**：任务含正整数编号、非空标题与布尔完成状态；本例假定输入已经满足这些约定。
+2. **签名与目的**：complete-task 接收一条 Task，返回一条 Task；只把完成状态变为真。签名注释是给读者看的约定，并非静态类型声明。
+3. **例子**：未完成的任务应变成已完成的任务，已经完成的任务保持相同内容。原任务不能被修改。
+4. **实现**：利用结构体字段以及 struct-copy 表达规则。
+5. **验证**：用普通例子、边界例子和不变量检查结果。
+
+把下面代码保存为 complete-task.rkt，运行 raco test complete-task.rkt。这个文件独立于第 9 章的文件。
+
+```racket
+#lang racket
+(require rackunit)
+
+(struct task (id title done?) #:transparent)
+
+;; complete-task : Task -> Task
+;; Return a completed task; preserve id and title.
+(define (complete-task t)
+  (struct-copy task t [done? #t]))
+
+(module+ test
+  (define pending (task 1 "读书" #f))
+  (define completed (task 1 "读书" #t))
+  (check-equal? (complete-task pending) completed)
+  (check-equal? (complete-task completed) completed)
+  (check-false (task-done? pending))
+  (check-equal? (task-id (complete-task pending)) 1)
+  (check-equal? (task-title (complete-task pending)) "读书"))
+```
+
+check-equal? 比较实际结果和预期结果；check-false 检查给定值是不是 #f。运行 raco test 时会执行 module+ test 内的代码，正常导入模块时不会自动执行这个测试子模块。这里不要求先掌握模块系统，第 13 章会带你拆成两个文件，第 38 章解释子模块的完整机制。
+
+这个函数没有读文件、打印消息或修改其他状态，只根据参数产生结果，因此可以在没有界面、数据库或时钟的情况下测试。**测试不只是证明某个输入能用，还要确认规则明确要求保留的内容。** 此处并未检查任意输入是否构成有效任务；第 23 章以后再学习如何处理非法输入。
+
+练习：按同样步骤设计 reopen-task，将已完成任务恢复为未完成。先写出预期，再实现。参考实现（放在上面文件的测试子模块之后）：
+
+```racket
+(define (reopen-task t)
+  (struct-copy task t [done? #f]))
+
+(module+ test
+  (define done-task (task 2 "写测试" #t))
+  (define open-task (task 2 "写测试" #f))
+  (check-equal? (reopen-task done-task) open-task)
+  (check-equal? (reopen-task open-task) open-task)
+  (check-true (task-done? done-task)))
+```
+
 ## 动作本身，能不能成为值
 
 Racket 里最普通的表达式长这样：动作放在第一个位置，数据跟在后面。动作是“施加者”，数据是“被施加者”。
@@ -127,6 +178,32 @@ Racket 用 `lambda` 表达式来构造函数：
 ```
 
 `double` 是个值，`map` 收下它、对列表里每个元素调用一遍。这是高阶函数的一种用法；第 13 章将继续介绍 map、filter 和 fold。
+
+## 名字相同，不代表绑定相同
+
+下面例子把词法作用域与闭包放在一起验证。保存为 scope-demo.rkt，执行 raco test scope-demo.rkt。
+
+```racket
+#lang racket
+(require rackunit)
+
+(define offset 10)
+(define (shift x) (+ x offset))
+
+(define (call-with-offset offset)
+  (shift 1))
+
+(define (make-shift offset)
+  (lambda (x) (+ x offset)))
+
+(module+ test
+  (check-equal? (call-with-offset 100) 11)
+  (check-equal? ((make-shift 100) 1) 101)
+  (check-equal? ((make-shift 20) 1) 21)
+  (check-equal? offset 10))
+```
+
+call-with-offset 的参数与外层 offset 同名，但没有改变 shift 定义处的绑定。make-shift 则在自己的参数作用域中创建闭包，因而每次调用都能保留不同的参数绑定。读代码时先定位定义，再沿词法嵌套关系寻找绑定，不要沿函数调用顺序寻找变量。
 
 ## 动手练习
 
