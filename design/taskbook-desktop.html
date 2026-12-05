@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Taskbook desktop layout prototype</title>
+<style>
+:root{color-scheme:light dark;font:16px system-ui}body{margin:0;padding:24px}main{max-width:560px;margin:auto;border:1px solid GrayText;border-radius:10px;padding:20px;display:grid;gap:14px}h1{font-size:1.25rem;margin:0}form,.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}input,button,select{font:inherit;padding:8px}input{flex:1;min-width:130px}select{width:100%;min-height:150px}small{color:GrayText}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid Highlight;outline-offset:2px}
+</style>
+<main><h1>Taskbook</h1><small>Database: practice.sqlite · Layout prototype, not connected to data</small>
+<form onsubmit="return false"><label for="title">Task title</label><input id="title" maxlength="100" placeholder="Read a chapter"><button type="submit">Add</button></form>
+<label for="tasks">Tasks</label><select id="tasks" size="5"><option>1 [ ] Read a chapter</option><option>2 [x] Write a test</option></select>
+<div class="actions"><button disabled>Complete</button><button disabled>Reopen</button><button>Refresh</button></div><p role="status">2 tasks · Select a task to change its state.</p></main></html>

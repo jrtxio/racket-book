@@ -142,6 +142,14 @@ GUI 的界面是一堆“东西”：窗口、文字、按钮，各有各的样�
 
 两个回调都修改 count 并刷新显示；真实项目可提取公共刷新过程，避免重复代码。下一章进一步分离业务状态与界面。
 
+## 选修实践：任务管理器的真实窗口
+
+第 59 章的 [Taskbook 配套工程](https://github.com/turlamai/racket-programming/tree/master/examples/taskbook) 提供 desktop.rkt。它与前面计数器使用同样的 frame%、text-field%、button%、list-box% 和回调，但不把数据库逻辑放进控件。
+
+先按配套 README 初始化一个独立练习数据库，然后在图形会话中运行 racket desktop.rkt practice.sqlite。输入标题并添加，选择任务，再点击完成或重新打开。界面根据选中任务的状态启用对应按钮。失败时保留上次成功读取的列表，显示错误而不假装已经保存。
+
+desktop-controller.rkt 不导入 GUI 库，负责把操作转换为业务核心和存储调用，再返回 view 数据。desktop.rkt 负责渲染 view、焦点、事件及错误对话框。运行 raco test desktop-test.rkt 可以验证控制器与 CLI 共用数据库；raco make desktop.rkt 检查窗口源码能否编译。真实窗口仍需在目标平台手动检查。该教学示例使用 Racket 自带控件，不依赖 Glaze 或 Rivet。长时间工作不应堵塞 GUI 事件线程，下一步学习第 34 章。
+
 ## 事件驱动：代码不再从上往下跑
 
 回头想想这个程序和你以前写的命令行脚本，最大的区别在哪。
