@@ -1,7 +1,7 @@
 # Content acceptance and publication handoff
 
 The editorial revision covers 60 chapters and six appendices, with the
-existing preface. The teaching route uses Glaze, Rivet and Loom, with
+preface. The foundations revision adds reader routes, collection examples and a small task model. The teaching route uses Glaze, Rivet and Loom, with
 Taskly as the integrated case. Folio publishes this material through
 Pollen on full Racket 9.3.
 
@@ -17,7 +17,7 @@ raco folio check
 ```
 
 The book checks cover source numbering, README titles, image references and
-alternative text, internal links, Racket syntax, 26 selected example groups
+alternative text, internal links, Racket syntax, 28 selected example groups
 extracted directly from the manuscript, and Web and FFI smoke tests. The
 shared CI action builds twice, compares the output trees and runs browser
 checks for every chapter, including rendered code fidelity.

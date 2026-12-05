@@ -5,6 +5,8 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const manifest = [
+  [7, 'data-collections', ['(define readings (vector']],
+  [9, 'first-task-model', ['(struct task (id title done?)', '(define second-task (task 2']],
   [22, 'mini-interpreter', ['(struct num (value)', '(struct bool (value)', '(define (parse datum)', '(module+ test']],
   [25, 'traffic-light', ['(define (duration state)', '(module+ test']],
   [38, 'module-entry', ['(provide twice)']],
@@ -41,7 +43,7 @@ let failed = 0;
 try {
   for (const [chapter, name, anchors] of manifest) {
     try {
-      const source = path.join(root, 'content', 'part-' + (chapter <= 22 ? 3 : chapter <= 26 ? 4 : chapter <= 34 ? 5 : chapter <= 42 ? 6 : 7), chapter + '.mdx');
+      const source = path.join(root, 'content', 'part-' + (chapter <= 5 ? 1 : chapter <= 13 ? 2 : chapter <= 22 ? 3 : chapter <= 26 ? 4 : chapter <= 34 ? 5 : chapter <= 42 ? 6 : 7), chapter + '.mdx');
       const blocks = [...fs.readFileSync(source, 'utf8').matchAll(/^```racket[ \t]*\r?\n([\s\S]*?)^```[ \t]*\r?$/gm)].map(m => m[1]);
       const snippets = anchors.map(anchor => {
         const matches = blocks.filter(b => b.includes(anchor));
