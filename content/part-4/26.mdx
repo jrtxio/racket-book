@@ -189,6 +189,18 @@ JSON 可以在不同语言之间交换数据，但它不知道 Racket 的 task �
 
 练习：在 jsexpr->task 中将空白标题和超过 100 个字符的标题也判为非法，复用第 23 章的标题设计规则，再增加相应测试。思考为什么外部数据的约定可能需要版本字段，以及修改字段时如何兼容旧文件。
 
+## 选修：用 Schema 描述 JSON 边界
+
+前面的 jsexpr->task 手写了数据校验。几个字段时很清楚，但当 JSON 对象层层嵌套、需要一次返回多条错误时，可以考虑把约束声明为 Schema。Schema 是运行时的数据约定，不是 Typed Racket 的静态类型声明。
+
+本书 [Validate 配套实验](https://github.com/turlamai/racket-programming/tree/master/examples/library-labs) 使用 validate 固定源码修订 a7540bd6d4d631e191a1fa6e502b87e94f2a8d0f，先通过 JSON 解码获得 Racket 数据，再用 object、field、int-schema、string-schema、boolean-schema 等描述结构。parse-safe 返回 ok 或 err，后者包含从根到错误字段的路径。
+
+例如第二条任务的 id 为 0、title 为纯空白、done 为字符串 "false"，错误路径分别为 (tasks 1 id)、(tasks 1 title)、(tasks 1 done)。列表下标从 0 开始，所以 1 表示第二条。JSON false 和字段缺失并不相同，实验分别验证了它们。
+
+声明结构不等于验证全部业务规则。两个任务都满足单条 Schema 也可能拥有相同 ID，因此示例另外检查编号唯一性。JSON 语法错误、大小限制、数据库事务、授权等同样需要对应层处理。实验只验证数据，不将快照直接写进 Taskbook 数据库。
+
+在本书仓库根目录执行 bash examples/library-labs/check.sh，可在临时包环境安装固定版本并运行实验；基础路线不要求安装该库。对外展示错误时应考虑敏感输入，不能盲目记录原始数据。
+
 ## 状态多到管不过来：对象登场
 
 假设你写一个桌球游戏。台面上有十几个球，每个球都有自己的位置、速度、颜色，而且都在动、都会碰撞。如果还用命令式那套——一堆零散的变量、一堆 `set!`——代码很快会乱成一团：哪个变量属于哪个球？碰撞时谁改谁？十个球的状态纠缠在一起，改一个就怕动了别的。

@@ -254,6 +254,30 @@ pair 只装两个东西。但只要让每个 pair 的右边再接一个 pair，�
 
 这些是设计时的常用选择，而不是绝对规则。数据量、访问方式、可变性和具体实现都可能影响最终决定。
 
+## 选修：从字节到位运算与 CRC
+
+字节串适合处理文件、网络报文和二进制协议。bitwise-and、bitwise-xor、arithmetic-shift 分别用于按位与、异或和移位；例如 (bitwise-and #xff #x123) 得到 #x23，即只保留低八位。Racket 的精确整数可以超出机器字长，因此实现固定位宽算法时要明确掩码。
+
+CRC（循环冗余校验）可以用移位和异或表达模 2 多项式运算。以 CRC-8/SMBUS 为例：宽度 8，poly 为 #x07（不写最高次项），初值 0，不反射输入输出，最后异或 0。把每个字节与寄存器异或，然后重复八次：先观察最高位，左移一位，最高位原来为 1 时再异或多项式，最后保留低八位。
+
+```racket
+#lang racket/base
+(require rackunit)
+(define (crc8-reference data)
+  (for/fold ([reg 0]) ([byte (in-bytes data)])
+    (for/fold ([r (bitwise-xor reg byte)]) ([i (in-range 8)])
+      (bitwise-and #xff
+        (bitwise-xor (arithmetic-shift r 1)
+                     (if (bitwise-bit-set? r 7) #x07 0))))))
+(check-equal? (crc8-reference #"123456789") #xf4)
+```
+
+保存为 crc8-demo.rkt，执行 raco test crc8-demo.rkt。这里只实现一个明确参数的算法，不是所有 CRC-8 都使用这组参数。标准检查串用于验证算法参数及实现，不代表实际协议的数据覆盖范围。
+
+进一步阅读本书的 [CRC 配套实验](https://github.com/turlamai/racket-programming/tree/master/examples/library-labs)。它固定使用 crc 源码修订 56818469b7e41625b41f1c81369e502e12ac9a0f，比较自写参考算法、库的通用计算与逐位实现，并验证 CRC-32 分块输入、Port 输入的结果。先掌握原理，再使用库，不必自己维护整套参数表。
+
+CRC 不是加密、签名或消息认证，不能防止故意篡改。汽车协议还需要明确位序、字段覆盖及其他规则，不应仅凭通用 CRC 检查值声称协议合规。参见 [RevEng CRC catalogue](https://reveng.sourceforge.io/crc-catalogue/)。
+
 ## 动手练习：先预测，再验证
 
 1. 将 readings 的下标改为 0，预测结果。
