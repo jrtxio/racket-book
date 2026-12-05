@@ -12,6 +12,8 @@
 
 The book is free and needs no account. Chapters are educational material, not a promise that every example works on every Racket version, OS or hardware. Record your actual environment and compare errors with the chapter’s assumptions.
 
+The [Taskbook companion project](examples/taskbook/README.md) accompanies chapter 59: a small standalone Racket CLI and SQLite application with its own tests and data format, independent of Taskly.
+
 ## Book Structure
 
 Seven volumes (60 chapters) + appendix (6 articles). The narrative arc goes: from plain confusion to theoretical foundations to hands-on practice.
