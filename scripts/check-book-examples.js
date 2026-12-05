@@ -5,6 +5,11 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const manifest = [
+  [23, 'task-title-validation', ['(define (parse-task-title raw)']],
+  [24, 'worker-messages', ['(define (run-worker-demo)']],
+  [24, 'shared-counter', ['(define (count-with-workers)']],
+  [26, 'port-streams', ['(define (read-two-lines)']],
+  [26, 'task-json-file', ['(define (read-tasks in)']],
   [10, 'task-function-design', ['(define (complete-task t)', '(define (reopen-task t)']],
   [10, 'lexical-scope', ['(define (call-with-offset offset)']],
   [13, 'for-list', ['(define (double-evens/for xs)']],

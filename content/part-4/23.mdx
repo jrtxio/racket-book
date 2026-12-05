@@ -229,6 +229,42 @@ Racket 准备了一组抛错函数，差别就在它们抛出的异常类型不�
 
 保存为 exception-test.rkt，执行 `raco test exception-test.rkt`，预期五项检查通过。这里仅将精确除零转换成约定的结果，其他参数错误继续传播。最后两项说明捕获异常不等于撤销此前的赋值。使用不精确零时，数值运算规则可能不同，不应把本例当作任意数值除法的完整校验器。
 
+## 预期的失败与意外的错误
+
+并非每种失败都需要异常。第 13 章的 complete-by-id 将找不到编号定义为不改变任务列表，这是普通业务结果；如果调用者必须区分“已完成”与“找不到”，可以改用带标签的结果。相反，违反函数参数约定，或无法读取一个应当存在的文件，需要明确报告失败。
+
+下面把用户输入的任务标题转成可供业务逻辑使用的值。保存为 title-validation.rkt，执行 raco test title-validation.rkt。
+
+```racket
+#lang racket
+(require racket/string rackunit)
+
+(struct accepted (title) #:transparent)
+(struct rejected (reason) #:transparent)
+
+;; String -> (or Accepted Rejected)
+(define (parse-task-title raw)
+  (unless (string? raw)
+    (raise-argument-error 'parse-task-title "string?" raw))
+  (let ([title (string-trim raw)])
+    (cond
+      [(string=? title "") (rejected 'empty-title)]
+      [(> (string-length title) 100) (rejected 'too-long)]
+      [else (accepted title)])))
+
+(check-equal? (parse-task-title "  读书  ") (accepted "读书"))
+(check-equal? (parse-task-title "   ") (rejected 'empty-title))
+(check-equal? (parse-task-title (make-string 100 #\a))
+              (accepted (make-string 100 #\a)))
+(check-equal? (parse-task-title (make-string 101 #\a))
+              (rejected 'too-long))
+(check-exn exn:fail:contract? (lambda () (parse-task-title 42)))
+```
+
+这里的 100 个字符是本例明确规定的教学规则，并非 Taskly 的限制。空标题与过长标题是预期的用户输入问题；传入数字则违反了这个函数的调用约定。界面可以对 rejected 显示友好的提示，而不必把异常栈展示给用户。
+
+不要在底层捕获所有异常后返回空列表。读取任务文件失败与任务列表确实为空是两种状态：将它们混为一谈，后续保存可能覆盖原有数据。第 26 章会验证损坏的 JSON 不能被当成空任务列表。
+
 ## 异常与非局部控制转移
 
 回头看异常的几个特征：抛出后沿调用栈向外逃、穿过不接它的函数、被运行时安装的 handler 接住、handler 一返回控制流就跳走。这套行为和“函数正常返回”完全不是一回事，倒很像某种受控的跳转。
