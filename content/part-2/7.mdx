@@ -216,6 +216,52 @@ pair 只装两个东西。但只要让每个 pair 的右边再接一个 pair，�
 ;; #f 尾巴是 2 不是 '()，叫非真列表
 ```
 
+## 向量、哈希表、字节串和集合：让操作决定形状
+
+列表适合从头依次处理，但不适合频繁按下标访问元素。向量（vector）适合固定长度的有序数据，使用从零开始的索引。哈希表（hash）用键查找值，例如根据任务编号查找标题。集合（set）表达成员关系，不关心重复次数。字节串（bytes）表达 0 到 255 的整数序列，适合文件格式和通信数据。
+
+下面是一个独立的源文件示例。保存为 collections.rkt，在 DrRacket 点击运行，或执行 raco test collections.rkt。这里先使用 RackUnit 的 check-equal? 和 check-true 验证实际结果；完整测试工作流见第 47 章。
+
+```racket
+#lang racket
+(require racket/set rackunit)
+
+(define readings (vector 20 21 23))
+(check-equal? (vector-ref readings 1) 21)
+
+(define titles (hash 1 "读书" 2 "写代码"))
+(check-equal? (hash-ref titles 2) "写代码")
+(check-equal? (hash-ref titles 3 #f) #f)
+
+(define tags (set 'work 'home 'work))
+(check-equal? (set-count tags) 2)
+(check-true (set-member? tags 'home))
+
+(define payload (string->bytes/utf-8 "中"))
+(check-equal? (bytes-length payload) 3)
+(check-equal? (bytes->string/utf-8 payload) "中")
+```
+
+这里有两个容易混淆的概念。字符串的长度是字符数，UTF-8 编码后的字节数可能不同；网络协议或文件格式通常要求明确的字节数。另一个是可变性：vector 构造的向量可原地更新，而 hash 构造的哈希表不可变，hash-set 返回一个新表。Racket 也提供不可变向量与可变哈希表；不要根据数据类型名称猜测具体值是否可变。
+
+| 主要操作 | 优先考虑 | 原因 |
+| --- | --- | --- |
+| 从头拆分、组合有序数据 | list | 适合逐项处理和结构递归 |
+| 已知索引，反复读取元素 | vector | 固定长度、索引访问 |
+| 按标识查找记录 | hash | 键和值的映射 |
+| 判断是否包含某个成员 | set | 表达去重后的成员关系 |
+| 保存或解析编码数据 | bytes | 每个位置表示一个字节 |
+
+这些是设计时的常用选择，而不是绝对规则。数据量、访问方式、可变性和具体实现都可能影响最终决定。
+
+## 动手练习：先预测，再验证
+
+1. 将 readings 的下标改为 0，预测结果。
+2. 给 tags 增加一个 'work，集合大小会变化吗？
+3. 对字符串 "A中" 分别计算 string-length 和 UTF-8 编码后的 bytes-length。
+
+参考结果：20；不变，仍为 2；分别为 2 和 4。试着把答案改写为 check-equal?，并故意写一个错误的期望值，观察测试报告怎样指出差异。
+
 ## 都是 S-表达式
 
 把所有零碎收拢回一句话：本章介绍的许多可读取的数据可以用 S 表达式表示；并非所有运行时值（例如过程或端口）都有这种可读取的表示。
@@ -224,6 +270,6 @@ pair 只装两个东西。但只要让每个 pair 的右边再接一个 pair，�
 
 上一篇讲了括号这个容器的形状，这篇填上了容器里装的东西。
 
-**记住原子与复合这条主线，你就拿到了 Racket 数据的地图。** 剩下那些没讲的——向量、哈希表、结构体——都是在这张地图上加新零件。
+**记住原子与复合这条主线，你就拿到了 Racket 数据的地图。** 向量、哈希表、集合和字节串已经让这张地图更丰富；第 9 章继续学习具有命名字段的结构体。
 
 > 数、串、布尔、符号、字符是原子；pair 和 list 是原子粘起来的复合物；这些常见数据可以用 S 表达式形式书写。下一篇深入列表。

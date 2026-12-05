@@ -168,3 +168,41 @@ guard 接收所有字段值，外加一个结构体名字（这里绑定到 `nam
 ## 结构体是起点，不是终点
 
 `struct` 远不止声明字段。当你需要自定义相等比较、控制打印格式、让节点能被 `for` 直接遍历——这些都不用另起炉灶，而是用 `#:property` 和 `#:methods gen:xxx` 挂到同一个结构体上。形状是地基，能往上盖多少层，看你在它身上挂多少能力。等你遇到“`node` 想当函数用”或者“两个 `node` 什么时候算相等”这类需求，再回头看这两个选项，会发现 `struct` 早就给你留好了接口。
+
+## 实践起点：给任务一个明确的形状
+
+先不考虑界面、数据库或第三方库。一个最小任务需要编号、标题和完成状态。为了让数据的含义清楚，我们先写下约定：编号为正整数，标题为非空字符串，完成状态为布尔值。下面的结构体本身不强制这些约定；输入校验会在后续实践中学习。
+
+保存为 task-model.rkt，在终端运行 raco test task-model.rkt。代码不需要安装第三方框架。
+
+```racket
+#lang racket
+(require rackunit)
+
+(struct task (id title done?) #:transparent)
+
+(define pending (task 1 "读书" #f))
+(define finished (struct-copy task pending [done? #t]))
+
+(check-equal? (task-id pending) 1)
+(check-equal? (task-title finished) "读书")
+(check-false (task-done? pending))
+(check-true (task-done? finished))
+```
+
+四个检查分别确认编号、标题、旧状态和新状态。我们没有直接修改旧任务，而是创建一个新的值。以后可以把这个变化提炼成函数，再把多条任务组织成列表。
+
+练习：创建第二条编号为 2 的未完成任务，再用 struct-copy 把它的标题改成 "写测试"。为原任务标题、新任务标题和未完成状态分别写一个检查。注意，修改标题不应该自动改变编号或完成状态。
+
+参考写法（接在前面文件末尾）：
+
+```racket
+(define second-task (task 2 "写代码" #f))
+(define renamed (struct-copy task second-task [title "写测试"]))
+(check-equal? (task-title second-task) "写代码")
+(check-equal? (task-title renamed) "写测试")
+(check-false (task-done? renamed))
+(check-equal? (task-id renamed) 2)
+```
+
+这个小模型只是教学起点，不是 Taskly 的真实数据格式。等掌握函数、模块和持久化后，再研究业务规则怎样独立于界面；第 60 章会对照真正的产品源码。
