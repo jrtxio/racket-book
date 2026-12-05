@@ -29,6 +29,18 @@ racket cli.rkt practice.sqlite export
 - cli.rkt：显式数据库路径、文本列表、带版本的 JSON 导出；操作失败退出码为 1，命令用法错误为 2。
 - taskbook-test.rkt：业务测试、真实 CLI 子进程、重启持久化、非法输入，以及部分写入后注入 SQL 失败的回滚检查。
 
-本项目假定小型本地数据集、同一时间只有一个交互式写入者。为教学清晰度，事务内替换整个快照，而非追求性能；并发写入可能遇到数据库 busy 错误，没有重试策略。版本检查不是完整的数据库模式或安全校验。初始化不主动截断已有文件；若创建新文件后失败，请检查该文件，并使用新路径重试。JSON 导出只是快照，尚非经过验证的备份恢复流程。未提供加密、生产级迁移、删除、GUI、Web 适配器或打包发行。尝试其他界面时复用 core.rkt 与 store.rkt，不必重写规则；本书 Glaze、Rivet 和 Loom 示例是独立起点，并非已接入 Taskbook 的适配器。
+本项目假定小型本地数据集、同一时间只有一个交互式写入者。为教学清晰度，事务内替换整个快照，而非追求性能；并发写入可能遇到数据库 busy 错误，没有重试策略。版本检查不是完整的数据库模式或安全校验。初始化不主动截断已有文件；若创建新文件后失败，请检查该文件，并使用新路径重试。JSON 导出只是快照，尚非经过验证的备份恢复流程。未提供加密、生产级迁移、删除、GUI 或打包发行。尝试其他界面时复用 core.rkt 与 store.rkt，不必重写规则；本书 Glaze、Rivet 和 Loom 示例是独立起点，并非已接入 Taskbook 的适配器。
 
 从测试入手，尝试增加纯函数 rename-task，覆盖普通输入、编号不存在与空标题，然后增加 CLI 命令及事务测试。
+
+## 选修：本地 HTTP API
+
+初始化独立练习数据库后，在终端环境中设置新的非空 TASKBOOK_TOKEN，再运行 `racket api.rkt practice.sqlite`。服务仅绑定 127.0.0.1:8766。在另一个设置了相同令牌的终端尝试（POSIX shell）：
+
+```sh
+curl -H "Authorization: Bearer $TASKBOOK_TOKEN" http://127.0.0.1:8766/tasks
+curl -H "Authorization: Bearer $TASKBOOK_TOKEN" -H "Content-Type: application/json" -d '{"title":"Learn HTTP"}' http://127.0.0.1:8766/tasks
+curl -H "Authorization: Bearer $TASKBOOK_TOKEN" -H "Content-Type: application/json" -d '{"done":true}' http://127.0.0.1:8766/tasks/1/completion
+```
+
+GET /tasks 返回快照；POST /tasks 新增任务（201）；POST /tasks/ID/completion 修改完成状态（200）。最后一条命令请使用实际存在的编号。错误使用 JSON 和 400/401/404/405/413/415/500 状态码。通过其他 CLI 进程写入前先停止服务。令牌只是本地教学防护，不是生产认证；未启用 CORS。解析长度限制发生在服务器接收请求体之后，不是传输层防护。不要开放端口、建立公网隧道或公开部署。本例使用 Racket 自带 Web Server，不依赖 Loom。`raco test api-test.rkt` 检查模拟请求/响应对象及 CLI 共用 SQLite 行为，不覆盖真实网络连接或浏览器、原生界面。
