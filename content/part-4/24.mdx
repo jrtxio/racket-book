@@ -164,6 +164,99 @@ custodian 真正的杀手锏不是“管一堆资源”，而是“管一堆会�
 
 被关掉的资源也不能再用了。一个已终止的线程，`thread-wait` 它能正常返回（等它结束），但你别指望它还能跑代码。动手前用 `custodian-shut-down?` 探一下，避免对一具尸体操作。
 
+## 并发：先理解等待与消息
+
+一个程序可能同时等待用户点击、文件读取与网络响应。并发关注如何组织这些彼此重叠的工作；并行关注是否真的在多个处理器上同时执行。创建普通 Racket thread 并不等于获得多核 CPU 加速。
+
+channel 是同步消息通道：channel-put 与 channel-get 需要双方会合。channel-put-evt 将发送操作表示成可等待的事件；sync 可以等待事件就绪，sync/timeout 则允许为等待设置上限。线程本身也可作为事件等待其终止。不要用 sleep 猜测另一线程何时完成工作。
+
+下面是一个单一工作线程，主线程发送数字，工作线程返回平方，然后收到 stop 消息后正常退出。保存为 worker-messages.rkt，执行 raco test worker-messages.rkt。
+
+```racket
+#lang racket
+(require rackunit)
+
+(define (run-worker-demo)
+  (define owner (make-custodian))
+  (define requests (make-channel))
+  (define replies (make-channel))
+  (define worker
+    (parameterize ([current-custodian owner])
+      (thread
+       (lambda ()
+         (let loop ()
+           (define request (channel-get requests))
+           (unless (eq? request 'stop)
+             (channel-put replies (list 'ok (* request request)))
+             (loop)))))))
+
+  ;; A timeout is an error here, never a successful reply.
+  (define (await evt)
+    (or (sync/timeout 5 evt)
+        (error 'worker-demo "timed out")))
+
+  (dynamic-wind
+    void
+    (lambda ()
+      (await (channel-put-evt requests 6))
+      (let ([answer (await replies)])
+        (await (channel-put-evt requests 'stop))
+        (await worker)
+        (list answer (thread-dead? worker))))
+    (lambda () (custodian-shutdown-all owner))))
+
+(check-equal? (run-worker-demo) '((ok 36) #t))
+```
+
+这里主线程拥有请求顺序，工作线程拥有计算过程。正常停止需要先发送 stop，再等待线程退出；custodian 用于异常或超时情况下的最终清理。超时不是实时保证，也不能自动撤销已经发生的副作用。这个协议的成功消息始终是列表，因此不会与 sync/timeout 返回的 #f 混淆；若协议允许 #f 作为消息，就应使用带标签的结果来区分。
+
+## 共享状态还是消息传递
+
+两个线程都执行“读取计数器、加一、写回”，中间若交错，可能丢失一次更新。可以让一个线程独占状态，也可以用 semaphore 保护临界区。下例采用第二种方式。保存为 shared-counter.rkt。
+
+```racket
+#lang racket
+(require rackunit)
+
+(define (count-with-workers)
+  (define owner (make-custodian))
+  (define lock (make-semaphore 1))
+  (define count 0)
+  (dynamic-wind
+    void
+    (lambda ()
+      (define workers
+        (parameterize ([current-custodian owner])
+          (for/list ([i (in-range 2)])
+            (thread
+             (lambda ()
+               (for ([j (in-range 100)])
+                 (call-with-semaphore
+                  lock
+                  (lambda () (set! count (add1 count))))))))))
+      (for ([worker (in-list workers)])
+        (unless (sync/timeout 5 worker)
+          (error 'count-with-workers "worker timed out")))
+      count)
+    (lambda () (custodian-shutdown-all owner))))
+
+(check-equal? (count-with-workers) 200)
+```
+
+运行 raco test shared-counter.rkt，预期检查通过。测试验证有锁实现的结果，不依赖无锁版本一定出现竞争。临界区要尽可能短；不要持有锁等待需要同一把锁的线程。call-with-semaphore 在普通返回或异常离开时负责释放许可；强制终止线程不能代替协商退出协议。
+
+| 机制 | 适用问题 | 注意事项 |
+| --- | --- | --- |
+| thread | 组织 I/O、等待和并发任务 | 共享内存需要协调；不保证多核加速 |
+| channel / async-channel | 线程间交换消息 | 同步通道会合；异步通道可缓存，需考虑容量 |
+| sync / event | 等待一个或多个事件 | 设计超时、取消与失败语义 |
+| semaphore | 互斥或限制资源并发量 | 避免死锁和长临界区 |
+| future | 适合的 CPU 密集型计算 | 并行收益取决于操作、运行时及实测 |
+| place | 独立运行的计算实例 | 通过受支持的消息值通信；有启动与通信成本 |
+| custodian | 资源归属与最终关闭 | 不是业务事务，也不是自动安全沙箱 |
+
+进一步阅读 [Racket Guide: Concurrency and Parallelism](https://docs.racket-lang.org/guide/concurrency.html)。GUI 事件线程如何与工作线程协作，第 34 章继续讨论。
+
 ## 动手练习：验证级联关闭
 
 ```racket

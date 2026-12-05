@@ -4,7 +4,7 @@
 
 你大概有过这样的困惑：编程里为什么有那么多“领域”？命令式、面向对象、GUI、Web……它们听起来像一门门独立的手艺，让人还没学就先发怵。其实它们不是各自孤立的发明，而是可以彼此组合的不同计算与交互方式——**不同类型的应用提出不同的状态与交互问题，解决方法可以组合使用。**
 
-这一章不教你任何新语法。它只做一件事：把卷四的命令式、卷五的对象与界面、卷七的 Web 串成一条线，让你看懂每一个“领域”到底在解决什么问题。看清这条线，后面学什么都水到渠成。
+这一章将卷四的状态与资源管理、卷五的界面、卷七的 Web 串成一条线，并通过端口和 JSON 的小实验，理解数据怎样离开内存进入实际世界。
 
 ## 先回到最纯粹的计算
 
@@ -40,6 +40,154 @@
 这就是命令式的核心：**状态会随时间改变，你的程序负责一步步地驱动这个改变。** 红绿灯状态机就是它的典型形态——一组状态、一套转移规则、一个驱动它们运转的循环。
 
 到这里你管的是一两个零散的状态。够用，但有限。
+
+## 从内存到外部：认识 Port
+
+第 13 章的任务模块只处理内存里的值。程序退出后，任务列表就不在运行中的内存里了。要让数据留存下来，程序必须与文件、数据库或其他服务交换数据。
+
+Port（端口）是 Racket 对输入输出流的抽象。这里的 port 不等于 TCP 端口号：它可以连接文件、内存字符串、字节串、管道或网络连接。输入端口负责读取，输出端口负责写入；读取可能返回数据，也可能返回 EOF，或者等待更多数据。
+
+下面先不用文件，直接在内存验证端口行为。保存为 ports-demo.rkt，执行 raco test ports-demo.rkt。
+
+```racket
+#lang racket
+(require rackunit)
+
+(define (read-two-lines)
+  (call-with-input-string
+   "first\nsecond\n"
+   (lambda (in)
+     (list (read-line in) (read-line in)
+           (eof-object? (read-line in))))))
+
+(check-equal? (read-two-lines) '("first" "second" #t))
+
+(define encoded
+  (call-with-output-bytes
+   (lambda (out) (write-bytes #"ABC" out))))
+(check-equal? encoded #"ABC")
+
+(define (byte-sample)
+  (define in (open-input-bytes #"ABC"))
+  (dynamic-wind
+    void
+    (lambda ()
+      (list (read-byte in) (read-bytes 2 in)
+            (eof-object? (read-byte in))))
+    (lambda () (close-input-port in))))
+
+(check-equal? (byte-sample) '(65 #"BC" #t))
+```
+
+read-line 面向文本，read-byte/read-bytes 面向原始字节，read 面向 Racket 可读数据。EOF 是一种专门的值，不等于空字符串或空列表。read-bytes 在到达 EOF 前可能只能读到少于指定长度的数据；处理真实协议时必须检查长度。
+
+文件可以使用 call-with-input-file、call-with-output-file 将普通文件操作放入一个清晰的生命周期。它们在正常返回时关闭端口；需要保证普通异常离开时也关闭，可以使用带星号的 call-with-input-file* 和 call-with-output-file*。手动打开的资源要明确关闭，避免把 GC 当作关闭时机。第 24 章介绍了更广泛的资源组管理。
+
+网络也是流：TCP 不保证一次写入对应一次读取；应用需要定义消息边界，例如长度前缀或换行分隔，并限制长度、处理截断与超时。第 53、54 章使用 HTTP 库来处理更高层的请求和响应。不要直接把未经验证的外部输入交给 eval。
+
+## JSON：先定义数据格式，再谈保存
+
+JSON 可以在不同语言之间交换数据，但它不知道 Racket 的 task 结构体是什么。保存之前先决定外部表示：本例的任务列表是 JSON 数组，每条任务是一个具有 id、title、done 三个字段的对象。编号是正整数，标题是非空字符串，done 是布尔值，编号不得重复。
+
+转换分成两个方向：task->jsexpr 将内部值转换成 JSON 库接受的数据；jsexpr->task 则验证外部数据再构造内部值。解析 JSON 语法成功，不代表数据满足业务约定。
+
+下面用一个独立文件演示完整的内存往返与文件读写。保存为 task-json.rkt，执行 raco test task-json.rkt。此例复用第 13 章的字段约定，但为了便于独立运行，重新声明了教学结构体；以后可将结构体改为从 task-core.rkt 导入。
+
+```racket
+#lang racket
+(require json racket/file rackunit)
+
+(struct task (id title done?) #:transparent)
+
+(define (task->jsexpr t)
+  (hasheq 'id (task-id t)
+          'title (task-title t)
+          'done (task-done? t)))
+
+(define (jsexpr->task value)
+  (unless (and (hash? value)
+               (= (hash-count value) 3)
+               (hash-has-key? value 'id)
+               (hash-has-key? value 'title)
+               (hash-has-key? value 'done)
+               (exact-positive-integer? (hash-ref value 'id))
+               (string? (hash-ref value 'title))
+               (not (string=? (hash-ref value 'title) ""))
+               (boolean? (hash-ref value 'done)))
+    (error 'jsexpr->task "invalid task data"))
+  (task (hash-ref value 'id)
+        (hash-ref value 'title)
+        (hash-ref value 'done)))
+
+(define (read-tasks in)
+  (define raw (read-json in))
+  (unless (list? raw)
+    (error 'read-tasks "expected a JSON array"))
+  (let* ([tasks (map jsexpr->task raw)]
+         [ids (map task-id tasks)])
+    (unless (= (length ids) (length (remove-duplicates ids)))
+      (error 'read-tasks "duplicate task id"))
+    (unless (eof-object? (read-json in))
+      (error 'read-tasks "unexpected trailing JSON value"))
+    tasks))
+
+(define (write-tasks tasks out)
+  (write-json (map task->jsexpr tasks) out))
+
+(define (load-tasks path)
+  (call-with-input-file* path read-tasks))
+
+;; Deliberately create a new file, never overwrite an existing one.
+(define (save-new-tasks tasks path)
+  (call-with-output-file* path
+    (lambda (out) (write-tasks tasks out))
+    #:exists 'error))
+
+(define sample
+  (list (task 1 "读书" #f) (task 2 "写代码" #t)))
+
+(define encoded
+  (call-with-output-string
+   (lambda (out) (write-tasks sample out))))
+(check-equal? (call-with-input-string encoded read-tasks) sample)
+(check-equal? (call-with-input-string "[]" read-tasks) '())
+(check-exn exn:fail? (lambda () (call-with-input-string "{" read-tasks)))
+(check-exn exn:fail? (lambda () (call-with-input-string "{}" read-tasks)))
+(check-exn exn:fail?
+           (lambda () (call-with-input-string "[] []" read-tasks)))
+(check-exn exn:fail?
+           (lambda ()
+             (jsexpr->task (hasheq 'id 1 'title "读书"))))
+(check-exn exn:fail?
+           (lambda ()
+             (jsexpr->task (hasheq 'id 1 'title "" 'done #f))))
+(check-exn exn:fail?
+           (lambda ()
+             (jsexpr->task (hasheq 'id 1 'title "读书" 'done "false"))))
+(check-exn exn:fail?
+           (lambda ()
+             (call-with-input-string
+              (jsexpr->string (map task->jsexpr (list (first sample) (first sample))))
+              read-tasks)))
+
+(let ([dir (make-temporary-file "book-tasks-~a" 'directory)])
+  (dynamic-wind
+    void
+    (lambda ()
+      (define path (build-path dir "tasks.json"))
+      (save-new-tasks sample path)
+      (check-equal? (load-tasks path) sample)
+      (check-exn exn:fail:filesystem?
+                 (lambda () (save-new-tasks '() path)))
+      (check-equal? (load-tasks path) sample))
+    (lambda () (delete-directory/files dir))))
+```
+
+预期 12 项检查通过。注意 JSON 的 false 在 Racket 中是 #f，不能用“字段值为假”来判断字段是否缺失，所以这里用 hash-has-key? 判断存在性。输入对象的字段与类型被检查，但不代表 JSON 解析器会检测所有重复对象键；本例检查的是任务编号重复。读入整个小型文件的方式也不适合任意大或不可信的数据源，实际应用还需限制大小和资源消耗。
+
+本例只创建新文件，写入失败可能留下不完整的新文件，并不提供覆盖更新、事务或断电持久性保证。实际软件保存旧数据时，需要临时文件、替换策略和失败恢复，或使用第 52 章的数据库事务。不要把加载错误自动解释成空列表后覆盖原文件。
+
+练习：在 jsexpr->task 中将空白标题和超过 100 个字符的标题也判为非法，复用第 23 章的标题设计规则，再增加相应测试。思考为什么外部数据的约定可能需要版本字段，以及修改字段时如何兼容旧文件。
 
 ## 状态多到管不过来：对象登场
 
