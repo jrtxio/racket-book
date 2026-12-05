@@ -126,6 +126,46 @@ raco exe 配合 raco distribute 的发行目录和 Docker 镜像，是两种互�
 
 运行 raco test tasks.rkt，预期两项检查通过。下一步可为它增加文件持久化，再选择 Glaze、Rivet 或 Loom 中的一条界面路线，而不是一次实现所有入口。这个教学核心没有数据库、并发控制或稳定任务 ID，不能直接当作生产应用。
 
+## 实践：运行完整的 Taskbook 教学工程
+
+前面的 tasks.rkt 是一个最小独立实验。现在将第 9、10、13、23、26 和 52 章的知识合起来，使用本书配套的 [Taskbook 源码](https://github.com/turlamai/racket-programming/tree/master/examples/taskbook)。它不是 Taskly 的简化源码，也不使用 Taskly 的数据库格式；教学代码采用 MIT 许可证。
+
+在仓库根目录打开终端，进入 examples/taskbook。确保 practice.sqlite 是一个尚不存在的练习路径。
+
+```sh
+cd examples/taskbook
+raco test taskbook-test.rkt
+racket cli.rkt practice.sqlite init
+racket cli.rkt practice.sqlite add "Read a chapter"
+racket cli.rkt practice.sqlite add "Write a test"
+racket cli.rkt practice.sqlite done 1
+racket cli.rkt practice.sqlite list
+```
+
+预期列表输出：
+
+```text
+1 [x] Read a chapter
+2 [ ] Write a test
+```
+
+再试 reopen 1、export 命令，观察数据在每次程序退出后依然存在。这里使用的完整 Racket 9.3 已提供 SQLite 与 JSON 库，不需要安装 Glaze、Rivet、Loom 或其他第三方框架。
+
+| 文件 | 学习目标 | 关联章节 |
+| --- | --- | --- |
+| core.rkt | 不可变数据、输入校验、纯函数、明确的编号规则 | 9、10、13、23 |
+| store.rkt | SQLite、参数化 SQL、事务与连接生命周期 | 24、26、52 |
+| cli.rkt | 命令解析、输出、错误信息、进程退出码 | 38、43、44、47 |
+| taskbook-test.rkt | 真实子进程、重启持久化、失败注入与回滚 | 23、46、47、52 |
+
+阅读顺序从 core.rkt 开始：add-task 计算新编号并产生新的任务列表，set-task-done 只修改指定任务的完成状态。没有编号时明确报错，这与第 13 章中找不到编号就保持原列表的教学例子不同；选择哪种语义，取决于调用者需要知道什么。标题校验位于构造器门口，保存数据和 CLI 都使用相同规则。
+
+再读 store.rkt：store-change! 将“加载旧值、运行纯函数、写入新值”放在同一个数据库事务里。为了便于理解，本例对小数据集整体替换，不是高性能数据库设计。测试在插入第二项时故意制造失败，验证此前的删除和部分插入一起回滚。应用假定单一交互式写入者，并发写入失败时不会自动重试。初始文件不能覆盖已有数据库，加载错误不能被当成空列表。JSON export 输出可读快照，但本项目尚无导入和备份恢复功能。
+
+最后读 cli.rkt。它只负责解析命令、选择业务操作并报告结果；未将 SQL 或标题校验复制进命令处理器。测试会启动真实 Racket 子进程，每次使用临时目录中的数据库，验证数据经过退出和重新启动后仍然正确。
+
+**独立练习：增加重命名功能。** 先定义 rename-task 的输入、输出与不存在编号的行为，再写普通、空标题和未知编号测试；实现核心函数后再增加 CLI 入口，最后测试修改后的数据库重启结果。完成这个练习后，可以选择第 30–33 章或第 55 章的一条界面路线，复用核心和存储接口。配套工程的 api.rkt 已实现一个使用 Racket 自带 Web Server 的本地 HTTP API，可按第 54 章和 README 运行；其处理器测试与 CLI 共用同一业务核心和 SQLite。现有 Glaze、Rivet、Loom 框架示例尚未直接接入 Taskbook，不要将它们误认为已验证的同一套可运行界面。
+
 ## 这本书带你到了哪里
 
 回头看，这本书从“为什么写几行字电脑就会动”开始，走过了很长一段路。

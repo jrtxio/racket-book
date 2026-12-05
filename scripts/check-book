@@ -3,5 +3,7 @@ set -euo pipefail
 node scripts/check-content.js
 racket scripts/check-racket-syntax.rkt
 node scripts/check-book-examples.js
+raco test examples/taskbook/taskbook-test.rkt
+raco test examples/taskbook/api-test.rkt
 racket tests/web-smoke.rkt
 racket tests/ffi-smoke.rkt
