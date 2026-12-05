@@ -1,0 +1,31 @@
+name: Verify optional library labs
+
+on:
+  pull_request:
+    paths:
+      - 'examples/library-labs/**'
+      - '.github/workflows/library-labs.yml'
+      - 'content/part-2/7.mdx'
+      - 'content/part-4/26.mdx'
+  push:
+    branches: [master]
+    paths:
+      - 'examples/library-labs/**'
+      - '.github/workflows/library-labs.yml'
+      - 'content/part-2/7.mdx'
+      - 'content/part-4/26.mdx'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: Bogdanp/setup-racket@2466913449df77df2bad149d1f2fc4e1ea4795dd # v1.15
+        with:
+          version: '9.3'
+          distribution: full
+      - run: bash examples/library-labs/check.sh
