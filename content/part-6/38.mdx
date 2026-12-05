@@ -182,6 +182,50 @@ Racket 有一个更底层的模块写法，叫 `module` 表：
 
 运行 racket app.rkt 时，main 子模块打印 42；执行 raco test app.rkt 时运行测试。在另一个同目录文件中 require "app.rkt" 时，可以调用 twice，但不会因此运行 main 或 test。注意外层模块本身的初始化代码仍然会执行，因而不要把启动 GUI 或服务的动作放在库模块的顶层。
 
+## Phase：展开期的绑定从哪里来
+
+第 35 章中的宏转换器本身也是 Racket 程序。它执行时所需的辅助函数，与生成的程序执行时所需的函数，不一定处于同一个阶段。
+
+在普通模块中，运行时代码通常位于 phase 0；为它执行宏转换的代码位于 phase 1。如果转换器本身也使用宏，还可能涉及更高阶段。phase 是相对于模块与展开上下文的绑定层次，不是固定的两个全局时刻。
+
+普通 require 将模块的导出导入相应的运行阶段；for-syntax 将导入的绑定提高一个阶段。下面用同一个辅助函数演示两种用途。创建两个文件：
+
+phase-helper.rkt：
+
+```racket
+#lang racket/base
+(provide twice-number)
+(define (twice-number n) (* 2 n))
+```
+
+phase-demo.rkt：
+
+```racket
+#lang racket/base
+(require rackunit
+         "phase-helper.rkt"
+         (for-syntax racket/base "phase-helper.rkt"))
+
+(define-syntax (twice-literal stx)
+  (syntax-case stx ()
+    [(_ n)
+     (if (exact-integer? (syntax-e #'n))
+         (datum->syntax stx (twice-number (syntax-e #'n)))
+         (raise-syntax-error #f "expected an integer literal" stx))]))
+
+(check-equal? (twice-literal 21) 42)
+(check-equal? (twice-number 21) 42)
+(check-equal? (let ([twice-number (lambda (_) 0)])
+                (twice-literal 21))
+              42)
+```
+
+执行 raco test phase-demo.rkt。第一次检查的 twice-number 在展开时使用，第二次在运行时使用；第三次说明调用处的运行时同名绑定不改变宏转换器所用的辅助函数。这里 datum->syntax 构造的是一个整数常量，而不是需要重新绑定的标识符。
+
+删除 phase-demo.rkt 中 for-syntax 内的 "phase-helper.rkt" 后再执行，宏转换器将缺少相应阶段的辅助绑定；删除普通的 "phase-helper.rkt" 则会影响运行时代码。两个导入不是重复劳动。begin-for-syntax 也可以定义展开期辅助函数，但其定义不能被普通运行时代码直接调用。
+
+还要注意，(twice-literal (+ 10 11)) 不满足整数**字面量**的语法约定，即使表达式在运行时能得到整数。想处理任意数值表达式，应使用普通的 twice-number 函数，或者让宏生成运行时代码，不应强行在展开时求值任意用户表达式。
+
 ## 三个动作，一个对象
 
 把前面几点收拢一下。Racket 模块机制里，你最常打交道的就三个动作：

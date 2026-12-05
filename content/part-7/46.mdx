@@ -112,6 +112,105 @@
 
 执行 raco test temperature-test.rkt，预期三项检查通过。这里通过另一个模块调用导出过程，才能验证 contract-out 的模块边界行为。real? 不是有限实数校验；具体领域还可能需要更严格的契约。
 
+## Contract 与 Typed Racket：两个不同的保证
+
+第 10 章用注释说明函数签名，第 23、26 章校验外部数据，本章又使用 contract-out 保护模块边界。现在考虑另一个需求：能否在正常执行前发现代码中的类型错误？
+
+Typed Racket 是 Racket 提供的静态类型语言，使用 #lang typed/racket。它允许在模块中为数据与函数指定类型，检查表达式是否符合这些类型，并支持类型推断。它并不要求整个项目都改成同一种语言。
+
+保存为 typed-task.rkt：
+
+```racket
+#lang typed/racket
+(provide (struct-out typed-task)
+         complete-typed-task pending-count title-length)
+
+(struct typed-task ([id : Positive-Integer]
+                    [title : String]
+                    [done? : Boolean])
+  #:transparent)
+
+(: complete-typed-task (-> typed-task typed-task))
+(define (complete-typed-task t)
+  (struct-copy typed-task t [done? #t]))
+
+(: pending-count (-> (Listof typed-task) Natural))
+(define (pending-count tasks)
+  (if (null? tasks)
+      0
+      (if (typed-task-done? (car tasks))
+          (pending-count (cdr tasks))
+          (add1 (pending-count (cdr tasks))))))
+
+;; Occurrence typing refines the union after string?.
+(: title-length (-> (U String False) Natural))
+(define (title-length title)
+  (if (string? title) (string-length title) 0))
+```
+
+这里的冒号声明由类型检查器理解，不只是注释。U 表示联合类型；在 string? 成功的分支中，类型检查器可以将 title 缩小为 String，这就是 occurrence typing（基于谓词的类型细化）。
+
+为了看到模块之间的边界，再创建普通 Racket 文件 typed-task-test.rkt：
+
+```racket
+#lang racket
+(require rackunit "typed-task.rkt")
+
+(define sample (typed-task 1 "读书" #f))
+(check-equal? (complete-typed-task sample)
+              (typed-task 1 "读书" #t))
+(check-false (typed-task-done? sample))
+(check-equal? (pending-count (list sample)) 1)
+(check-equal? (pending-count '()) 0)
+(check-equal? (title-length "读书") 2)
+(check-equal? (title-length #f) 0)
+(check-exn exn:fail:contract?
+           (lambda () (typed-task 0 "读书" #f)))
+(check-exn exn:fail:contract?
+           (lambda () (title-length 42)))
+```
+
+运行 raco test typed-task-test.rkt。预期八项检查通过。默认的 Typed Racket（deep 模式）在与普通 Racket 交互时为这些导出类型生成边界保护；因此两个非法调用会在运行时被拒绝。类型检查器不能在普通 Racket 调用方的代码里预先发现它们。
+
+另建一个故意写错的文件 typed-task-bad.rkt（不要把它当作可正常运行的例子）：
+
+```racket
+#lang typed/racket
+(require "typed-task.rkt")
+(complete-typed-task 42)
+```
+
+执行 raco make typed-task-bad.rkt，预期类型检查报错，不会进入正常执行。为使这条反例也能自动验证，新建 typed-rejection-test.rkt：
+
+```racket
+#lang racket
+(require rackunit racket/runtime-path)
+(define-runtime-path bad-module "typed-task-bad.rkt")
+(check-exn
+ (lambda (e)
+   (and (exn:fail:syntax? e)
+        (regexp-match? #rx"Type Checker" (exn-message e))))
+ (lambda () (dynamic-require bad-module #f)))
+```
+
+运行 raco test typed-rejection-test.rkt，预期一项检查通过：测试的成功意味着错误的 typed 模块确实被拒绝，而不是把任意进程失败都当作通过。
+
+### 类型不是业务规则的全部
+
+Positive-Integer 可以约束编号为正整数，String 却不要求标题非空；列表类型也不能单独保证任务编号唯一。即使程序通过类型检查，读取 JSON、用户输入、网络数据时依然要验证业务条件。
+
+| 手段 | 主要回答的问题 | 何时起作用 |
+| --- | --- | --- |
+| 数据定义、签名注释 | 设计者的意图是什么 | 阅读与设计 |
+| 输入校验 | 外部数据是否满足业务规则 | 运行时 |
+| Contract | 调用者或提供者是否遵守接口 | 运行时的受保护边界 |
+| Typed Racket | 表达式是否满足静态类型规则 | 类型检查阶段 |
+| RackUnit | 实际行为是否符合选定的预期 | 测试执行时 |
+
+它们可以组合使用。静态类型并不证明程序实现了全部需求；运行时契约也不会预先检查所有可能路径。对于入门项目，可以先保持普通 Racket，按第 13 章的方式组织业务模块；当模块复杂度或接口维护需求增加，再考虑引入 Typed Racket。需要了解类型模块导入普通模块的 require/typed，以及 deep、shallow、optional 模式差异时，阅读 [Typed Racket Guide](https://docs.racket-lang.org/ts-guide/)。
+
+练习：尝试把 typed-task 的标题声明成 Natural，观察原有代码的类型错误，再恢复 String；另写一个谓词验证非空标题，思考为什么静态类型与领域校验不应相互取代。
+
 ## 把文档拉到眼前
 
 `raco docs` 是把文档拽到眼前的最快路径。命令行敲：

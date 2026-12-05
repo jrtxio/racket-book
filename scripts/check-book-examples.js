@@ -5,6 +5,8 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const manifest = [
+  [35, 'syntax-context', ['(define form #\'(+ 1 2))']],
+  [35, 'macro-semantics', ['(define-syntax-rule (my-or a b)\n  (let ([tmp a]) (if tmp tmp b)))']],
   [23, 'task-title-validation', ['(define (parse-task-title raw)']],
   [24, 'worker-messages', ['(define (run-worker-demo)']],
   [24, 'shared-counter', ['(define (count-with-workers)']],
@@ -41,6 +43,9 @@ const manifest = [
   [59, 'task-model', ['(define (add-task tasks title)']],
 ];
 const multi = [
+  [38, 'phase-imports', {'phase-helper.rkt': ['(provide twice-number)'], 'phase-demo.rkt': ['(define-syntax (twice-literal stx)']}, 'phase-demo.rkt'],
+  [46, 'typed-task-boundary', {'typed-task.rkt': ['(struct typed-task ([id : Positive-Integer]'], 'typed-task-test.rkt': ['(require rackunit "typed-task.rkt")']}, 'typed-task-test.rkt'],
+  [46, 'typed-task-rejection', {'typed-task.rkt': ['(struct typed-task ([id : Positive-Integer]'], 'typed-task-bad.rkt': ['(complete-typed-task 42)'], 'typed-rejection-test.rkt': ['(define-runtime-path bad-module']}, 'typed-rejection-test.rkt'],
   [13, 'task-core-module', {'task-core.rkt': ['(provide (struct-out task)'], 'task-core-test.rkt': ['(require rackunit "task-core.rkt")']}, 'task-core-test.rkt'],
   [18, 'case-lambda-contract', {'report.rkt': ['(define report-cost'], 'report-test.rkt': ['(require rackunit "report.rkt")']}, 'report-test.rkt'],
   [46, 'module-contract', {'temperature.rkt': ['(define (celsius->fahrenheit c)'], 'temperature-test.rkt': ['(require rackunit "temperature.rkt")']}, 'temperature-test.rkt'],

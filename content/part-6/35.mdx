@@ -126,6 +126,49 @@
 
 和 `define` 对应 `let` 一样，宏也有局部绑定：`let-syntax` 在一段代码里临时引入一个宏，`letrec-syntax` 允许这些宏互相引用。日常用得不多，知道它们存在就行。
 
+## Syntax Object：不只是列表
+
+第 11 章把代码作为数据来观察，但宏不能只依赖列表和符号：两个拼写完全相同的标识符可能引用不同的绑定。语法对象除了数据形状，还保留词法上下文、源位置等信息。
+
+quote（单引号）产生 datum；syntax（简写为 #'）产生语法对象。syntax-e 只拆开外层，内部可能仍是语法对象；syntax->datum 则递归去除语法包装。反向操作 datum->syntax 可以根据给定的上下文构造语法对象，但它不能从一个裸符号自动恢复原本已经丢失的绑定信息。
+
+保存为 syntax-context.rkt，运行 raco test syntax-context.rkt：
+
+```racket
+#lang racket
+(require rackunit
+         (for-syntax racket/base syntax/parse))
+
+(define form #'(+ 1 2))
+(check-true (syntax? form))
+(check-equal? (syntax->datum form) '(+ 1 2))
+(check-true (syntax? (car (syntax-e form))))
+(check-true (identifier? #'car))
+
+(define marker 10)
+(define-syntax (same-marker? stx)
+  (syntax-parse stx
+    [(_ name:id)
+     (if (free-identifier=? #'name #'marker)
+         #'#t
+         #'#f)]))
+
+(check-true (same-marker? marker))
+(check-false (let ([marker 20]) (same-marker? marker)))
+
+(define-syntax (define-value stx)
+  (syntax-parse stx
+    [(_ name:id value:expr)
+     #'(define name value)]))
+
+(define-value answer (+ 20 22))
+(check-equal? answer 42)
+```
+
+前四个检查针对语法对象的形状，随后两个检查区分同名标识符的不同绑定。same-marker? 在展开阶段比较标识符的绑定关系，而不是比较运行时的 10 和 20。最后一个宏使用 syntax-parse 的语法类 id 和 expr 描述调用形式。syntax-parse 还支持更丰富的约束和错误信息；与 syntax-case 相比，它尤其适合需要诊断的公开语法接口。
+
+不要为了“方便处理”把宏输入全部转换成 datum 再重新生成代码，否则可能损失卫生性所需的上下文。若只是打印或检查形状，syntax->datum 很有用。第 38 章继续解释为什么这里需要 for-syntax。
+
 ## 亲手造一个 `->`
 
 第 12 章的伏笔，到这里兑现。
@@ -173,9 +216,26 @@
 
 ## 动手验证：卫生与求值次数
 
-将最终版 my-or、swap!、my-> 定义放在一个模块中，追加：
+下面将最终版宏放在一个独立文件中，不依赖前面在交互区定义过的名字：
 
 ```racket
+#lang racket
+
+(define-syntax-rule (my-or a b)
+  (let ([tmp a]) (if tmp tmp b)))
+
+(define-syntax (swap! stx)
+  (syntax-case stx ()
+    [(_ a b)
+     (if (and (identifier? #'a) (identifier? #'b))
+         #'(let ([tmp a]) (set! a b) (set! b tmp))
+         (raise-syntax-error #f "参数必须是标识符" stx))]))
+
+(define-syntax my->
+  (syntax-rules ()
+    [(_ x) x]
+    [(_ x f rest ...) (my-> (f x) rest ...)]))
+
 (module+ test
   (require rackunit)
   (define calls 0)
@@ -194,6 +254,6 @@
                 "42"))
 ```
 
-保存为 macros.rkt，执行 raco test macros.rkt，预期五项检查通过。测试覆盖短路、单次求值、卫生性与展开结果。
+保存为 macros.rkt，执行 raco test macros.rkt，预期五项检查通过。也可以运行 raco expand macros.rkt 查看完全展开的模块；展开结果比手写的中间步骤更详细，不应把具体内部输出格式当作稳定 API。测试覆盖短路、单次求值、卫生性与展开结果。
 
 > 宏让 Racket 成了一种会自己生长的语言——缺一个控制结构，缺一个管道，你都可以亲手给它长出来。
