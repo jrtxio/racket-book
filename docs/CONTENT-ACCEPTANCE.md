@@ -28,6 +28,10 @@ under the existing appendix URL structure. Heading fragments removed by the
 editorial revision resolve at the start of the original chapter. Identical
 headings retain their existing fragments.
 
+## Optional library experiments
+
+The Keel contract lab runs separately via `bash examples/contract-lab/check.sh` using a temporary package environment and a pinned upstream revision. Its workflow is independent of the publication job; a green publication run alone is not evidence of a passing optional lab. Folio examples reuse the publication pin and existing reproducibility checks rather than adding a moving dependency. The descriptor compatibility checks do not verify any real Rivet or Glaze transport.
+
 ## Scope of runtime verification
 
 The selected examples do not cover every interactive snippet or platform.
