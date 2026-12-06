@@ -210,6 +210,41 @@ channel 是同步消息通道：channel-put 与 channel-get 需要双方会合�
 
 这里主线程拥有请求顺序，工作线程拥有计算过程。正常停止需要先发送 stop，再等待线程退出；custodian 用于异常或超时情况下的最终清理。超时不是实时保证，也不能自动撤销已经发生的副作用。这个协议的成功消息始终是列表，因此不会与 sync/timeout 返回的 #f 混淆；若协议允许 #f 作为消息，就应使用带标签的结果来区分。
 
+## 实验：超时与有效的 #f 消息
+
+sync/timeout 用 #f 表示超时，但事件本身也可能产生 #f。可以使用 wrap-evt 在事件成功时为返回值增加标签，让超时和消息在类型上就不同。保存为 event-results.rkt：
+
+```racket
+#lang racket
+(require rackunit)
+
+(define (await-message timeout evt)
+  (sync/timeout timeout
+                (wrap-evt evt (lambda (value) (list 'message value)))))
+
+;; handle-evt and wrap-evt can transform an event's synchronization result.
+(define false-event
+  (wrap-evt always-evt (lambda (_) #f)))
+(check-false (sync/timeout 0 false-event))
+(check-equal? (await-message 0 false-event) '(message #f))
+(check-false (await-message 0 never-evt))
+
+(define owner (make-custodian))
+(define ch (make-channel))
+(dynamic-wind
+ void
+ (lambda ()
+   (define worker
+     (parameterize ([current-custodian owner])
+       (thread (lambda () (channel-put ch #f)))))
+   (check-equal? (await-message 5 ch) '(message #f))
+   (check-not-false (sync/timeout 5 worker))
+   (check-true (thread-dead? worker)))
+ (lambda () (custodian-shutdown-all owner)))
+```
+
+运行 raco test event-results.rkt。前面三项使用始终就绪和永不就绪的事件，不依赖调度时机；后三项验证实际线程传出的 #f 消息和退出。wrap-evt 的包装函数应短小，不应在其中执行长任务。超时只表示本次等待未取得结果，不能据此断言远端操作失败或已经取消。
+
 ## 共享状态还是消息传递
 
 两个线程都执行“读取计数器、加一、写回”，中间若交错，可能丢失一次更新。可以让一个线程独占状态，也可以用 semaphore 保护临界区。下例采用第二种方式。保存为 shared-counter.rkt。
