@@ -124,7 +124,7 @@
 ;; '(1 2 3 4 5)
 ```
 
-在各参数均为正规列表时，append 按顺序连接它们。它也允许最后一个参数不是列表，此时结果可能不是正规列表。
+在各参数均为正规列表时，append 按顺序连接它们。它也允许最后一个参数不是列表，此时结果可能不是正规列表。append 需要复制除最后一个参数以外的列表链，最后一个参数可直接作为结果的尾部；在循环中不断追加到末尾会产生重复复制成本。
 
 取指定位置的元素用 `list-ref`。这里有个从数组过来的人最容易踩的坑：
 
@@ -139,6 +139,32 @@
 `list-ref` 从 0 开始数——`(list-ref lst 0)` 是第一个，`(list-ref lst 2)` 是第三个。但更要紧的是它怎么拿到那个元素：没有“下标直达地址”的快车，只能从链头开始，走一步 `cdr`、再走一步，走 n 步才到。代价和下标 n 成正比，与向量通过 vector-ref 按索引访问的方式不同。
 
 **`list-ref` 从 0 开始数，而且不是瞬间拿到——它要顺着链走 n 步。** 这是“列表是链”的直接代价。如果你发现自己频繁随机访问某个位置，那该用的不是列表，是 Racket 的 vector。
+
+## 不可变列表与结构共享
+
+cons 创建新点对，并不复制作为第二个参数传入的整个列表。两个列表可以共享同一条尾链；由于普通 pair 不可变，这种共享不会让一个列表的链结构被另一个操作悄悄改写。但列表元素自身仍可能是可变对象，不可变点对并不等于深度不可变。
+
+保存为 list-boundaries.rkt：
+
+```racket
+#lang racket
+(require rackunit)
+
+(define tail (list 2 3))
+(define extended (cons 1 tail))
+(check-equal? extended '(1 2 3))
+(check-equal? tail '(2 3))
+(check-true (eq? (cdr extended) tail))
+(check-true (eq? (list-tail (append '(0 1) tail) 2) tail))
+(check-true (null? (rest '(1))))
+(check-false (list? (cons 1 2)))
+(check-equal? (cdr (cons 1 2)) 2)
+(check-exn exn:fail:contract? (lambda () (first '())))
+(check-exn exn:fail:contract? (lambda () (rest (cons 1 2))))
+(check-exn exn:fail:contract? (lambda () (list-ref '(a b) 2)))
+```
+
+运行 raco test list-boundaries.rkt。这里用 eq? 验证同一条尾链被共享，而不是只用 equal? 检查内容一致。递归处理列表时，先判断空表，再取 first 和 rest；不要用越界访问来结束遍历。
 
 ## 嵌套列表：表里有表
 
@@ -207,5 +233,11 @@ base case 返回空表；非空表，把第一个元素翻倍，再用 `cons` �
 **列表的形状是递归的，所以处理列表的函数也自然是递归的。** 你会发现，“对每个元素做同一件事”这类需求，递归写法长得几乎一样——换个处理头的操作、换个 base case 的值而已。
 
 这种重复，正是第 13 章要介绍的高阶函数所要处理的问题。“对每个元素做同一件事”有个现成的名字叫 `map`，“挑出满足条件的元素”叫 `filter`。它们把递归的骨架包好了，你只管告诉它“做什么”。第 13 章《告别循环》会详细介绍它们。
+
+## 动手练习
+
+预测 (cons 1 '(2 3)) 与 (list 1 '(2 3)) 的结果，解释两者长度为何不同；再预测 (append '(1 2) '(3 4)) 的长度，以及 (list-ref '(a b c) 3) 会发生什么。
+
+参考答案：前两个值分别为 '(1 2 3) 与 '(1 (2 3))，长度为 3 与 2；append 的结果长度为 4；最后一个表达式越界，应报告错误。尝试用 RackUnit 把这些预期写成断言。
 
 > 列表是一条 cons 链，空表 `'()` 是地基，递归是它的母语。接下来第 9 章介绍结构体，第 13 章再学习 map 和 filter。

@@ -45,7 +45,7 @@ Lisp 之所以是一门不寻常的语言，靠的正是它不寻常的形：符
 (list? expr) ;; #t
 ```
 
-同一段括号，是数据还是代码，只看你拿它做什么。**数据和代码共用一张皮**——这就是符号表达式最朴素的样子。
+同一个 datum 可以作为普通数据，也可以在合适的语言和命名空间中被当作程序输入；并非每一个列表都是合法程序。**数据和代码共用一张皮**——这就是符号表达式最朴素的样子。
 
 ![普通加法表达式与 quote 数据的求值对照，以及语法对象的额外信息](/images/racket-sexp-code-as-data.svg)
 
@@ -55,7 +55,7 @@ Lisp 之所以是一门不寻常的语言，靠的正是它不寻常的形：符
 
 `quote` 干的事就是踩一脚刹车：别求值，把它当数据原样交出来。一旦加了 `'`，那个列表就不再是“一次待执行的调用”，而是“一个静静躺在那里的对象”——刹车踩下去，代码就凝固成了数据。
 
-这一脚刹车是整个 Lisp 元编程的地基。没有 quote，括号永远在跑、在算，你根本没法把“一段代码”拿在手里端详。有了 quote，你才能把代码像揉面团一样捏来捏去。
+这一脚刹车是整个 Lisp 元编程的地基。quote 是直接书写字面数据的方式之一；list、read 等过程同样可以构造或读取这样的数据。有了 quote，你才能把代码像揉面团一样捏来捏去。
 
 ## 同像性：代码就是数据
 
@@ -80,6 +80,29 @@ Lisp 也需要读取、展开和编译等过程，但常见程序形式与可操
 * `(my-macro x)` 是宏调用，它在程序跑起来之前就被展开成另一段代码。
 
 形式上，它们都是括号或原子组成的符号表达式；不同的只是求值的时机和规则。**要区分源文本、读取的数据、语法对象与最终求值结果。**
+
+## 实验：读取、语法对象与命名空间
+
+read 从输入端口读出 datum（普通数据），read-syntax 则返回语法对象。eval 还需要求值环境；它不会自动获得调用位置的局部变量，也不是处理任意用户表达式的安全沙箱。保存为 datum-and-eval.rkt：
+
+```racket
+#lang racket
+(require rackunit)
+
+(define datum (read (open-input-string "(+ 1 2)")))
+(define stx (read-syntax 'demo (open-input-string "(+ 1 2)")))
+(check-equal? datum '(+ 1 2))
+(check-true (syntax? stx))
+(check-equal? (syntax->datum stx) datum)
+
+(define ns (make-base-namespace))
+(check-equal? (eval datum ns) 3)
+(let ([book-local-number 41])
+  (check-equal? (+ book-local-number 1) 42)
+  (check-exn exn:fail? (lambda () (eval 'book-local-number ns))))
+```
+
+运行 raco test datum-and-eval.rkt。最后一项验证 eval 中的变量查找确实失败，而 let 里的普通表达式仍能执行：命名空间不是调用位置的词法作用域。这里只执行书中固定、可信的表达式。若要接受用户提供的计算表达式，应该像第 22 章的解释器一样定义允许的语法、运算与资源边界，而不是直接 eval。语法对象、作用域与展开期详见第 35、38 章。
 
 ## 宏：在展开期转换语法（进阶预览）
 

@@ -20,7 +20,7 @@ Racket 给每种数据配了一个问号结尾的谓词（predicate），专门�
 
 ## 数：精确的 1/2 与不精确的 0.5
 
-Racket 的数分两路：精确（exact）和不精确（inexact）。整数、有理数、复数都可以是精确的；浮点数是不精确的。
+Racket 的数分两路：精确（exact）和不精确（inexact）。整数、有理数、复数都可以是精确的；普通浮点数是不精确的。数的数学类别与表示的精确性是两条不同的维度，例如 3.0 也满足 integer?，但不满足 exact-integer?。
 
 ```racket
 42 ; 精确整数
@@ -215,6 +215,43 @@ pair 只装两个东西。但只要让每个 pair 的右边再接一个 pair，�
 (list? (cons 1 2))
 ;; #f 尾巴是 2 不是 '()，叫非真列表
 ```
+
+## 相等：内容相同，还是同一个对象？
+
+实际程序经常需要比较两个值。先明确你想判断的是什么，再选比较过程。
+
+| 过程 | 用途 |
+| --- | --- |
+| = | 数值相等，不用于字符串或列表 |
+| equal? | 常见数据的结构或内容相等，如字符串与列表 |
+| eq? | 对象同一性；适合判断驻留符号和共享对象，不用于比较任意数值或文本 |
+| eqv? | 与 eq? 接近，但对数值、字符等有明确的值比较规则，详见 Reference |
+
+保存为 equality.rkt：
+
+```racket
+#lang racket
+(require rackunit)
+
+(define text-a (string-copy "Ada"))
+(define text-b (string-copy "Ada"))
+(check-true (equal? text-a text-b))
+(check-false (eq? text-a text-b))
+(check-true (eq? text-a text-a))
+(check-true (eq? 'ready 'ready))
+(check-true (= 1 1.0))
+(check-false (equal? 1 1.0))
+(check-true (equal? (list 1 2) '(1 2)))
+(check-true (eqv? #\a #\a))
+
+(define flags (hash "enabled" #f))
+(check-true (hash-has-key? flags "enabled"))
+(check-false (hash-has-key? flags "missing"))
+(check-false (hash-ref flags "enabled" #f))
+(check-false (hash-ref flags "missing" #f))
+```
+
+执行 raco test equality.rkt。最后四项说明：查找结果是 #f 不足以判断键是否存在，因为键的实际值也可能是 #f。使用 hash-has-key? 明确区分两种情况。hash 使用 equal? 键比较语义，hasheq 使用 eq? 语义；处理用户输入的字符串键时，不要随意替换构造器。
 
 ## 向量、哈希表、字节串和集合：让操作决定形状
 

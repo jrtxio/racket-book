@@ -40,7 +40,7 @@
 
 注意一件事：这个定义里没有出现输入值。**`compose` 在造一个新函数，不是在算一个具体的值。** 这种不提参数的风格叫 point-free，适合把小积木拼成大积木留着复用。
 
-`compose` 有个细节：它默认会处理“一个函数返回多个值”的情况——强大，但偶尔会让新手愣住。如果你只写单进单出的函数，用 `compose1` 更安全，它要求相邻函数之间传递单个值；最右侧函数仍可接收多个参数，最左侧函数也可返回多个值：
+`compose` 有个细节：它默认会处理“一个函数返回多个值”的情况——强大，但偶尔会让新手愣住。如果你只需要在相邻函数之间传递一个值，用 `compose1` 可以明确这一约束，它要求相邻函数之间传递单个值；最右侧函数仍可接收多个参数，最左侧函数也可返回多个值：
 
 ```racket
 (define inc-then-square (compose1 (λ (x) (* x x)) add1))
@@ -49,9 +49,34 @@
 ;; 16 先 add1 得 4，再平方得 16
 ```
 
+## 先处理失败，再组合函数
+
+前面的 string->number 在输入无法解析时返回 #f，而 add1 要求数值。直接组合这两步不会自动处理失败。设定一个明确的业务约定：仅接受可解析为精确整数的字符串，其他输入返回 #f；成功时将整数加一再转成字符串。保存为 safe-composition.rkt：
+
+```racket
+#lang racket
+(require rackunit)
+
+(define increment-as-string (compose1 number->string add1))
+
+(define (parse-inc/safe text)
+  (define n (and (string? text) (string->number text)))
+  (and (exact-integer? n) (increment-as-string n)))
+
+(check-equal? (parse-inc/safe "41") "42")
+(check-equal? (parse-inc/safe "-1") "0")
+(check-false (parse-inc/safe "oops"))
+(check-false (parse-inc/safe ""))
+(check-false (parse-inc/safe "1/2"))
+(check-false (parse-inc/safe "3.0"))
+(check-false (parse-inc/safe #f))
+```
+
+运行 raco test safe-composition.rkt。and 在遇到 #f 时停止求值。这里约束的是解析结果的精确整数类型，而不是只允许十进制数字字符；若有输入格式限制，应另外验证文本。组合不是错误处理机制，应先确认相邻步骤的输入输出约定。
+
 ## 管道：让数据从左流到右
 
-`compose` 把方向从“套”变成了“拼”，但求值顺序还是从右往左。如果你想要真正的从左往右——像流水线那样——本章采用第三方 `threading` 包提供的管道语法：
+`compose` 把方向从“套”变成了“拼”，但求值顺序还是从右往左。如果你希望源码也按数据流从左往右排列，可以选用第三方 `threading` 包提供的管道语法：
 
 ```text
 raco pkg install threading
@@ -68,7 +93,7 @@ raco pkg install threading
 
 这一行读起来就是一句话：拿 `"41"`，过 `string->number`，过 `add1`，过 `number->string`。**从左往右，符合直觉。**
 
-`->` 把前一步的结果塞进下一步的第一个参数位置。因为此处三个函数都能以单个参数调用，所以正好。下一章会详细介绍 map 和 filter：前者对每个元素应用函数，后者保留满足条件的元素。这里先看管道如何组合它们。很多处理列表的函数，数据是最后一个参数——`(map f 列表)`、`(filter 条件 列表)`、`(apply + 列表)`——这时用 `->>`，它把结果塞到末尾：
+`->` 把前一步的结果塞进下一步的第一个参数位置。因为此处三个函数都能以单个参数调用，所以正好。下一章会详细介绍 map 和 filter：前者对每个元素应用函数，后者保留满足条件的元素。这里先看管道如何组合它们。很多处理列表的函数，数据是最后一个参数——`(map f 列表)`、`(filter 条件 列表)`、`(apply + 列表)`——这时用 `->>`，它把结果塞到末尾。threading 是选修依赖，不需要安装它也可以写出同等逻辑：先用 filter，再 map，最后 apply。
 
 ```racket
 (->> '(1 2 3 4 5)

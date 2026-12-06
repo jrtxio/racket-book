@@ -84,6 +84,29 @@ define 在这里建立名字与值之间的绑定。它不是普通过程调用�
 
 这种相近的外部表示是 Lisp 家族的重要特点。但程序在展开时还涉及绑定与作用域，不能简单等同于普通列表。宏系统将在第 35 章介绍。
 
+## 用小实验确认求值规则
+
+普通过程调用会按从左到右的顺序求值过程表达式及实参表达式；if 等语法形式则有自己的求值规则，不能把它们当作普通函数。保存为 evaluation.rkt：
+
+```racket
+#lang racket
+(require rackunit)
+
+(define seen '())
+(define (record! value)
+  (set! seen (cons value seen))
+  value)
+
+(check-equal? (+ (record! 2) (record! 3)) 5)
+(check-equal? (reverse seen) '(2 3))
+(check-equal? (if #t 42 (error "not evaluated")) 42)
+(check-equal? (if #f (error "not evaluated") 7) 7)
+(check-equal? '(+ 1 2) (list '+ 1 2))
+(check-equal? (+ 1 2) 3)
+```
+
+运行 raco test evaluation.rkt，预期六项检查通过。record! 使用后面第 25 章会学习的状态更新；这里只观察调用顺序。未选中的 if 分支包含故意设置的错误，如果它被求值，测试就会失败。
+
 ## 动手练习
 
 在交互区预测并验证以下三个表达式：
