@@ -6,7 +6,15 @@
 
 ## 运行 Taskboard
 
-从 [Rivet 项目仓库](https://github.com/turlamai/rivet) 进入 examples/taskboard。按其 README 安装对应版本的依赖后，在示例目录运行：
+从 [固定版本 Taskboard](https://github.com/turlamai/rivet/tree/1e36e554b64b8881483ed3e4a80405f49cae543c/examples/taskboard) 取得与第 32 章一致的源码。先安装对应版本的 Rivet，再取得示例源码（POSIX shell）：
+
+```sh
+git clone https://github.com/turlamai/rivet.git
+git -C rivet checkout --detach 1e36e554b64b8881483ed3e4a80405f49cae543c
+cd rivet/examples/taskboard
+```
+
+在示例目录运行：
 
 ```sh
 raco rivet doctor

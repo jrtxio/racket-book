@@ -14,18 +14,19 @@ Racket 在这个例子里负责生成问候语。界面将用户输入交给 Rac
 
 ## 安装与创建项目
 
-使用 Racket 9.0 或更新版本的 CS 实现。在终端运行：
+本章按 [Glaze 固定源码修订](https://github.com/turlamai/glaze/tree/47bd2f09f5e21a1e9cfb34572f4d897f5a142944)（info.rkt 包版本 0.20，release-version 0.20.0）核对。建议使用完整 Racket CS 9.3，并在新的 Racket 用户包环境中练习。下面固定 Glaze 直接依赖的源码版本；传递依赖仍由包管理器解析，不是完整锁文件。若使用其他版本，先读对应入门文档，勿混用两套 API。
 
 ```sh
 racket --version
-raco pkg install --auto glaze
+raco pkg install --auto --name glaze https://github.com/turlamai/glaze.git#47bd2f09f5e21a1e9cfb34572f4d897f5a142944
 raco glaze help
 raco glaze init myapp
 cd myapp
+raco glaze inspect --json
 raco glaze doctor --json
 ```
 
-Windows 需要 WebView2 Runtime；macOS 使用 WKWebView，需要图形会话；Linux 需要 GTK 3、WebKitGTK 和图形会话。doctor 用于检查依赖，不等于已经验证窗口可用。具体平台要求以 [Glaze 官方入门指南](https://github.com/turlamai/glaze/blob/master/docs/getting-started.md) 为准；若链接随默认分支变动，可从 [项目仓库](https://github.com/turlamai/glaze) 进入 docs。
+Windows 需要 WebView2 Runtime；macOS 使用 WKWebView，需要图形会话；Linux 需要 GTK 3、WebKitGTK 和图形会话。doctor 用于检查依赖，不等于已经验证窗口可用。具体平台要求以 [Glaze 官方入门指南](https://github.com/turlamai/glaze/blob/47bd2f09f5e21a1e9cfb34572f4d897f5a142944/docs/getting-started.md) 为准；当前安装诊断可输出机器可读结果；inspect 用于查看项目入口、契约和验证边界。不要把缺失原生运行时的错误用外部浏览器替代。
 
 初次创建后先认识三个文件：
 
@@ -33,7 +34,9 @@ Windows 需要 WebView2 Runtime；macOS 使用 WKWebView，需要图形会话；
 |---|---|
 | main.rkt | Racket 业务逻辑、API 定义和启动入口 |
 | public/index.html | 页面结构、样式与交互 |
+| glaze.rktd | 指定 Schema 模块、导出绑定和基线路径 |
 | glaze-schema.json | 应用 API 的兼容性基线 |
+| verify.rkt | 生成的原生窗口检查入口 |
 
 ## 第一步：编写 Racket 后端
 
@@ -126,7 +129,7 @@ raco glaze build --name myapp
 
 verify 检查原生窗口等基础运行条件，不等于已经验证本章按钮业务功能。build 生成分发产物；真正发布还需要目标平台测试及适用的签名流程。
 
-Glaze 的 0.x 文档区分默认 HTTP 适配器与显式 native 传输，两者都在原生 WebView 内运行。不要把本地 API 调用理解为必须访问互联网，也不要假设打包后自动具备跨平台发布资格。
+本章固定版本的 run-app 默认采用 HTTP 适配器，但仍在原生 WebView 内运行；也可以显式使用 #:transport 'native 选择 GLZ1。后者不需要本地 TCP 作为前后端调用载体。界面桥接、应用契约与授权不是一回事：系统插件需要明确的 capability 范围，不能因为有类型化 API 就默认授权文件、Shell 或任意网络访问。第 46 章的 Keel 实验只说明共享值与契约，不定义 Glaze 的传输帧。不要把本地 API 调用理解为必须访问互联网，也不要假设打包后自动具备跨平台发布资格。
 
 ## 动手练习
 
