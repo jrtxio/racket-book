@@ -181,6 +181,28 @@ Racket 的 `curry` 干的其实是后者。它不强迫你一次只喂一个参�
 
 **把它当随手造小工具的快捷方式就好；一旦某一步冒出怪结果，先怀疑是不是哪里少喂了一个参数。**
 
+## 实验：部分应用之后还剩什么？
+
+用固定二元过程观察参数顺序、分阶段调用和参数不足时的返回值。不要根据过程打印的名字推断它的行为。
+
+```racket
+#lang racket
+(require rackunit racket/function)
+
+(define (difference x y) (- x y))
+(define left10 (curry difference 10))
+(define right10 (curryr difference 10))
+(check-equal? (left10 3) 7)
+(check-equal? (right10 3) -7)
+(check-true (procedure? ((curry difference) 10)))
+(check-equal? (((curry difference) 10) 3) 7)
+(check-equal? (map left10 '(1 2 3)) '(9 8 7))
+(check-equal? (map (lambda (x) (- 10 x)) '(1 2 3))
+              (map left10 '(1 2 3)))
+```
+
+保存为 partial-application.rkt，执行 raco test partial-application.rkt。柯里化的数学概念是将多元函数转换成逐个接收参数的函数；Racket 的 curry 和 curryr 是更实用的部分应用工具，也要考虑原过程的 arity。
+
 ## 动手练习
 
 为固定二元函数 `(lambda (x y) (- x y))` 分别使用 curry 和 curryr 固定参数 10，随后传入 3，预测结果。

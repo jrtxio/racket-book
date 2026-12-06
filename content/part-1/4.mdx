@@ -10,13 +10,13 @@
 
 ## 一步装好：一个安装包，三平台都通
 
-去 [download.racket-lang.org](https://download.racket-lang.org/)，选你的操作系统，下一个安装包。选择官网提供的适合你系统的完整发行版（不是 Minimal Racket）。
+去 [download.racket-lang.org](https://download.racket-lang.org/)，选你的操作系统，下一个安装包。本书的自动化验证使用完整 Racket CS 9.3；优先选择该版本或兼容的更新版本。选择官网提供的适合你操作系统和 CPU 架构的完整发行版（不是 Minimal Racket）。框架章节的额外依赖另行安装。
 
 一个细节省得你后面疑惑：**这一个安装包里什么都齐了**——图形界面 DrRacket、命令行的 `racket` 和 `raco`、还有 Racket 语言本身。不需要再单独装编辑器、配插件，装完就能用。
 
 - Windows：运行安装程序，一路下一步。
-- macOS：拖动 `.app` 到「应用程序」。
-- Linux：用官方的安装脚本最省心；发行版自带的包管理器（如 `apt`）里的 `racket` 常常过时，不推荐。
+- macOS：按对应发行版安装包的说明安装，确认 DrRacket 和命令行工具所在位置。
+- Linux：可使用官方安装程序或发行版包管理器；先确认可获得的 Racket 版本与完整发行组件是否符合本书验证基线。
 
 装完，在开始菜单或应用程序里找到 DrRacket，打开它。
 
@@ -75,7 +75,7 @@ DrRacket 将文件编辑和交互式求值放在同一个窗口中。你不用�
 
 写完，点右上角的 **Run** 按钮（也可以使用菜单中显示的 Run 快捷键）。
 
-Run 做两件事：**把定义区的内容全部求值一遍，然后重置交互区**。所以 Run 完，交互区就能直接用你刚定义的 `square` 了：
+Run 会建立一次新的运行环境并执行定义区模块；此前交互区临时定义的绑定不会自动保留。执行成功后，交互区可以访问本次运行提供的绑定。所以 Run 完，交互区就能直接用你刚定义的 `square` 了：
 
 ```racket
 (square 5)
@@ -98,6 +98,10 @@ raco pkg install 包名 ; 装第三方包（raco 是 Racket 的工具命令）
 ```
 
 新手用 DrRacket 就够了，命令行等你想写脚本、跑服务时再用不迟。
+
+## 保存、运行与验证版本
+
+将定义区保存为 square.rkt，再在文件所在目录打开终端。执行 racket --version 和 raco help，确认两者来自预期的 Racket 安装；如果命令找不到，检查安装目录及 PATH，不要重复安装未知版本。Windows 可用 where.exe racket，macOS/Linux 可用 command -v racket。这里定义的 square 不主动打印，直接执行 racket square.rkt 不出现数字并不代表失败。若希望命令行明确输出，在文件末尾追加 (displayln (square 5))，再执行，预期显示 25。第 44 章会区分 REPL、模块执行和测试入口。
 
 ## 看懂出错信息
 

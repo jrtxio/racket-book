@@ -121,12 +121,16 @@
     [_ (error 'parse "unsupported expression: ~s" datum)]))
 
 (define (run-text source)
-  (call-with-input-string source
-    (lambda (in)
-      (define datum (read in))
-      (unless (eof-object? (read in))
-        (error 'run-text "expected exactly one expression"))
-      (eval-ast (parse datum)))))
+  (parameterize ([read-accept-reader #f]
+                 [read-accept-lang #f]
+                 [read-accept-compiled #f]
+                 [read-accept-graph #f])
+    (call-with-input-string source
+      (lambda (in)
+        (define datum (read in))
+        (unless (and (not (eof-object? datum)) (eof-object? (read in)))
+          (error 'run-text "expected exactly one expression"))
+        (eval-ast (parse datum))))))
 
 (run-text "(+ 1 (* 2 3))")
 ;; 7
@@ -134,7 +138,7 @@
 ;; 100
 ```
 
-read 负责将文本读取成数据，parse 负责检查教学语言的表达式形状并构造 AST，eval-ast 负责执行教学语言定义的求值规则。read 并不执行输入代码，本例也不调用 Racket 内置的 eval。
+read 负责将文本读取成数据，parse 负责检查教学语言的表达式形状并构造 AST，eval-ast 负责执行教学语言定义的求值规则。本例显式关闭自定义 reader、语言声明、编译数据及图结构读取，使用受限的标准 reader，且不调用 Racket 内置的 eval。不能把任意配置下的 read 当成安全的非执行操作，例如启用自定义 reader 时可能加载代码。参见 [Racket Reader](https://docs.racket-lang.org/reference/reader.html) 与 [Reading 参数](https://docs.racket-lang.org/reference/Reading.html)。
 
 需要注意：解析会检查整个输入，包括未选择的 if 分支；而运行阶段仅求值选中的分支。因此，未选分支中不合法的语法仍会被解析器拒绝，但合法语法中的运行时错误可能被跳过。这个练习不提供针对不可信输入的资源隔离。
 
@@ -151,10 +155,16 @@ read 负责将文本读取成数据，parse 负责检查教学语言的表达式
   (check-equal? (run-text "(if #t 42 (+ #t 1))") 42)
   (check-exn exn:fail? (lambda () (run-text "(+ #t 1)")))
   (check-exn exn:fail? (lambda () (run-text "(/ 1 2)")))
-  (check-exn exn:fail? (lambda () (run-text "1 2"))))
+  (check-exn exn:fail? (lambda () (run-text "1 2")))
+  (check-exn #rx"expected exactly one expression" (lambda () (run-text "")))
+  (check-exn exn:fail:read? (lambda () (run-text "#lang racket\n42")))
+  (check-exn exn:fail:read? (lambda () (run-text "#0=(+ 1 #0#)")))
+  (check-exn #rx"unsupported expression"
+             (lambda () (run-text "(if #t 42 (/ 1 2))")))
+  (check-equal? (run-text "(if 0 42 7)") 42))
 ```
 
-保存为 mini-interpreter.rkt，执行 `raco test mini-interpreter.rkt`，预期七项检查通过。第四项特意让未选择分支包含类型错误，第五项则直接执行同样的错误，验证条件分支的求值规则。
+保存为 mini-interpreter.rkt，执行 `raco test mini-interpreter.rkt`，预期十二项检查通过。新增用例覆盖空输入、禁用语言声明与循环图、未选择分支的非法语法，以及此教学语言沿用 Racket 的仅 #f 为假的规则。第四项特意让未选择分支包含类型错误，第五项则直接执行同样的错误，验证条件分支的求值规则。
 
 这个解释器依然不支持变量、函数、环境和源位置诊断。下一步可以尝试增加变量引用节点及显式环境，但不要将它当作完整的 Racket 实现。
 

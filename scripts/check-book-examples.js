@@ -5,6 +5,10 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const manifest = [
+  [14, 'recursion-invariant', ['(define (sum-to/checked n)']],
+  [15, 'partial-application', ['(define left10 (curry difference 10))']],
+  [16, 'binding-rules', ['(define outer-x 10)']],
+  [20, 'church-boolean', ['(define (church-if/force p then-thunk else-thunk)']],
   [6, 'evaluation-order', ['(define (record! value)']],
   [7, 'equality', ['(define text-a (string-copy']],
   [7, 'crc8-reference', ['(define (crc8-reference data)']],

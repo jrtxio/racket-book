@@ -141,9 +141,14 @@ width
 (check-equal? (division-summary 20 5) '(4 0))
 (check-exn exn:fail? (lambda () (division-summary 1 0)))
 (check-equal? (call-with-values (lambda () (values)) list) '())
+(check-equal? (call-with-values (lambda () (values 1 2)) list) '(1 2))
+(check-exn exn:fail:contract:arity?
+           (lambda () (let-values ([(x) (values 1 2)]) x)))
+(check-exn exn:fail:contract:arity?
+           (lambda () (let-values ([(x y) (values 1)]) (list x y))))
 ```
 
-保存为 multiple-values-test.rkt 并执行 `raco test multiple-values-test.rkt`。这里将多个结果接住后主动构造列表，以便保存。最后一项说明 values 还可以产生零个值，接收方必须允许相应数量的参数。
+保存为 multiple-values-test.rkt 并执行 `raco test multiple-values-test.rkt`。这里将多个结果接住后主动构造列表，以便保存。后四项分别验证零个值、两个值以及接收数量过少或过多的失败情况；接收方必须允许相应数量的参数。
 
 ## 语法糖的底：call-with-values
 

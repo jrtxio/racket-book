@@ -108,6 +108,31 @@ IF FALSE A B → FALSE A B → B
 
 代码里没有一个 `if` 关键字。不过 Racket 会先求值普通函数的实参，因此这里的 IF 只是选择已经求值的两个值；若要像 Racket 的 if 一样只执行一个分支，需要将分支包成无参数函数并在选择后调用。**布尔值自己就是一个会做选择的函数。** 这就是 Church 编码（Church encoding）的核心：不靠内建类型，靠函数的行为来“扮演”各种数据。
 
+## 严格求值下的 Church 布尔实验
+
+将两个分支包成 thunk（不接收参数的过程），先选择 thunk，再调用它，才能模拟只执行一个分支的行为。
+
+```racket
+#lang racket
+(require rackunit)
+
+(define church-true (lambda (t) (lambda (f) t)))
+(define church-false (lambda (t) (lambda (f) f)))
+(define (church-if/force p then-thunk else-thunk)
+  (((p then-thunk) else-thunk)))
+
+(check-equal? (church-if/force church-true
+                (lambda () 42) (lambda () (error "unselected")))
+              42)
+(check-equal? (church-if/force church-false
+                (lambda () (error "unselected")) (lambda () 7))
+              7)
+(check-exn #rx"eager argument"
+           (lambda () ((church-true 42) (error "eager argument"))))
+```
+
+保存为 church-boolean.rkt，执行 raco test church-boolean.rkt。第三项故意不延迟实参，证明普通函数的实参先求值，即使最终选择器根本不使用该值。纯 λ 演算的归约策略与 Racket 的求值语义应分开讨论。
+
 ## Church 数，把数字变成应用次数
 
 数字怎么办？Church 的办法是：数字 n，表示“把某个函数 f 连用 n 次”。
@@ -273,4 +298,4 @@ SUCC 的意思：n 表示“用 f 的 n 次”，SUCC n 就再用一次 f，所�
 
 λ 演算还有一件事没解决：它没有变量定义，没有 `define`，没有 `let`。这意味着你没法给一个函数起名字，更没法让一个函数在函数体里调用自己。没有名字，递归从哪儿来？
 
-Church 用一个绝妙的技巧回答了这个问题——一个叫 Y 组合子（Y-combinator）的函数，它能让任何函数“找到自己”。那是 λ 演算最烧脑也最漂亮的部分。下一篇就讲它：递归，到底从哪里来。
+Church 用一个绝妙的技巧回答了这个问题——一个叫 Y 组合子（Y-combinator）的函数，它能构造满足不动点等式的项，但并不保证归约终止，也不是直接用于严格求值的通用递归 API。那是 λ 演算最烧脑也最漂亮的部分。下一篇就讲它：递归，到底从哪里来。

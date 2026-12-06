@@ -8,7 +8,7 @@
 
 ## 递归跟着数据的形状走
 
-命令式语言里，循环跑在「变量变化 + 条件判断」上。Racket 不一样——递归建立在数据的形状上：
+Racket 既有循环和状态更新，也支持按数据的形状组织结构递归：
 
 - 处理列表：拆成 `(first lst)` 和 `(rest lst)`
 - 处理树：拆成当前节点和它的子节点
@@ -95,6 +95,31 @@ Racket 保证尾调用（proper tail calls）：递归调用若处在函数的�
 每一步把当前元素加进 `acc`，然后直接尾调用到剩余列表——没有「回来再算」的步骤。无论列表有多少元素，这个版本所需的递归控制空间都不会随长度线性增长。
 
 尾递归的套路就一句话：**把「递归回来还要做的计算」提前算好，塞进累加器带下去，让递归调用成为最后一步。** 它常用于累计计算、状态不断更新的算法，以及任何需要避免栈溢出的深度递归。
+
+## 练习：不变式与终止条件
+
+尾递归不只需要尾位置，也需要证明每次推进最终能到达基例。下面的 sum-to/checked 以非负精确整数为输入。循环不变式是 acc 加上尚未处理的 1 到 k 的和始终等于原问题的总和；k 每次减少 1，因此必然到达 0。保存为 recursion-invariant.rkt。
+
+```racket
+#lang racket
+(require rackunit)
+
+(define (sum-to/checked n)
+  (unless (exact-nonnegative-integer? n)
+    (raise-argument-error 'sum-to/checked "exact-nonnegative-integer?" n))
+  (let loop ([k n] [acc 0])
+    (if (zero? k)
+        acc
+        (loop (sub1 k) (+ acc k)))))
+
+(for ([n (in-range 101)])
+  (check-equal? (sum-to/checked n) (/ (* n (add1 n)) 2)))
+(check-equal? (sum-to/checked 100000) 5000050000)
+(check-exn exn:fail:contract? (lambda () (sum-to/checked -1)))
+(check-exn exn:fail:contract? (lambda () (sum-to/checked 1/2)))
+```
+
+运行 raco test recursion-invariant.rkt。较大的输入用于验证结果，不是计时基准或内存测量。循环不变式同样适用于 for/fold 或命令式循环；可证明终止的关键是合法输入、严格递减的非负量和正确基例，而不是语法选择。
 
 ## 递归也能造结构
 
