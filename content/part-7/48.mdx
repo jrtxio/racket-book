@@ -173,6 +173,29 @@ raco pkg install my-first-pkg
 
 这些属于下一阶段内容，不影响第一次发布。
 
+## 选修：用 Folio 复现这本书的出版
+
+上一章介绍 raco 命令，本章介绍包元数据、文档与发布。把它们放到真实项目中：本书使用 Folio 和 Pollen 出版。与一个 Racket 包的 Scribble API 文档不同，这里发布的是有自己目录、章节地址及搜索的整本技术书。
+
+从 [本书构建指南](https://github.com/turlamai/racket-programming/blob/master/pollen-pilot/README.md) 获取完整 Racket 版本和固定 Folio commit。本轮核对的 Folio 修订为 94d2e5a269c4b0f31f3f4032bd3f2db9e6aac5f6；不要为了跟随上游 main 而直接替换出版依赖。固定直接依赖还不够，Folio 自带的安装脚本使用锁定的包目录快照，并检查安装的版本。
+
+按指南完成隔离安装后，在本书仓库根目录执行（POSIX shell）：
+
+```sh
+bash scripts/check-book
+raco folio build
+raco folio check
+scratch=$(mktemp -d)
+raco folio --output "$scratch/dist" build
+diff -qr dist "$scratch/dist"
+```
+
+最后一条命令预期没有差异输出，说明同一稿件与工具链的两次构建产生相同目录内容。请使用全新的输出路径，不覆盖上一份可用的产物。实验结束后自行清理临时目录。
+
+构建成功不等于出版成功：CI 还检查浏览器中的导航、搜索、代码渲染和章节地址，发布只使用通过验证的产物。书站当前的可重复构建、浏览器检查与部署入口可从 .github/workflows/verify.yml 和固定版本的 Folio build-book action 追踪。单章打印与全书 PDF/EPUB 是不同交付物，不把预览中的导出功能当作已完成的发行。
+
+练习：在自己的副本里改一段文字而不改章号，重新构建并确认旧地址仍可打开；再故意破坏一个章节链接，运行检查并观察失败。不要直接修改线上发布或把未经审查的稿件部署到公共地址。
+
 ## 第一次发布，做到这三条
 
 第一次发布 Racket 包，不需要做到“完美工程”，但必须做到：
