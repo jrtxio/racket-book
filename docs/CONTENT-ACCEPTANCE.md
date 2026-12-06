@@ -30,12 +30,12 @@ headings retain their existing fragments.
 
 ## Optional library experiments
 
-The Keel contract lab runs separately via `bash examples/contract-lab/check.sh` using a temporary package environment and a pinned upstream revision. Its workflow is independent of the publication job; a green publication run alone is not evidence of a passing optional lab. Folio examples reuse the publication pin and existing reproducibility checks rather than adding a moving dependency. The descriptor compatibility checks do not verify any real Rivet or Glaze transport.
+The Validate/CRC lab runs separately via `bash examples/library-labs/check.sh`. The pinned Loom HTTP smoke runs separately via `bash examples/framework-labs/check-loom.sh`, with its own temporary checkout and package environment. The Keel contract lab runs separately via `bash examples/contract-lab/check.sh` using a temporary package environment and a pinned upstream revision. Its workflow is independent of the publication job; a green publication run alone is not evidence of a passing optional lab. Folio examples reuse the publication pin and existing reproducibility checks rather than adding a moving dependency. The descriptor compatibility checks do not verify any real Rivet or Glaze transport.
 
 ## Scope of runtime verification
 
 The selected examples do not cover every interactive snippet or platform.
-Native-window behavior, live Loom and Taskly integration, and the appearance
+Native-window behavior, full Loom and Taskly integration beyond the selected smoke, and the appearance
 of every illustration on physical mobile devices still require separate
 verification. Publication checks and runtime verification have separate
 evidence.

@@ -4,7 +4,7 @@
 
 Taskly 是一个本地优先的任务管理应用。添加任务、完成任务、设置日期和保存数据都是容易理解的需求。它的工程实现则涉及共享 Racket 核心、桌面窗口、CLI、接口契约和跨平台分发。
 
-本章依据 [Taskly 仓库](https://github.com/turlamai/taskly) 当前源码编写。项目采用 BUSL-1.1 源码可见许可证，不能将源码可见等同于当前版本采用 MIT 条款；复制、修改或部署前应阅读对应版本的 LICENSE。它目前是开发预览，移动端、独立打包 CLI 和操作系统提醒交付仍有缺口。
+本章依据 [Taskly 固定源码修订](https://github.com/turlamai/taskly/tree/aff041fe905ed8e7eb99f2acb442e95522e08e2c) 编写。项目持续演进，后续架构迁移不应追溯性地视为本章已经使用的新接口。项目采用 BUSL-1.1 源码可见许可证，不能将源码可见等同于当前版本采用 MIT 条款；复制、修改或部署前应阅读对应版本的 LICENSE。它目前是开发预览，移动端、独立打包 CLI 和操作系统提醒交付仍有缺口。
 
 建议先运行第 59 章的独立 Taskbook 教学工程，再来阅读 Taskly。前者只有几个文件，用来掌握业务、存储、入口和测试的边界；后者是独立发展的真实产品，拥有不同的数据格式与许可证，不要混用数据库。
 
@@ -61,11 +61,12 @@ model.rkt 使用 Racket 的 struct 定义任务记录，包括标识、所属列
 ```sh
 git clone https://github.com/turlamai/taskly.git
 cd taskly
-raco pkg install --auto --no-docs https://github.com/turlamai/rivet.git
+git checkout --detach aff041fe905ed8e7eb99f2acb442e95522e08e2c
+raco pkg install --auto --no-docs https://github.com/turlamai/rivet.git#0db8b76396f70dde6d0a9c7935a0bd91d8c066f3
 raco test racket/tests/core-test.rkt
 ```
 
-以上依赖安装依据仓库 README；请优先使用所检出版本的构建说明。测试文件使用临时目录并注入固定时钟，避免真实任务数据和当前日期影响结果。阅读 core-test.rkt 中的 validate-task-text!、service-add-task!、service-update-task-text! 和 service-set-completed! 检查，理解 RackUnit 如何固定业务行为。
+Rivet 直接依赖的 pin 来自这一 Taskly 修订的 CI（RIVET_PIN），不等于第 32 章所用 Rivet 修订。建议单独的 Racket 用户包环境，其他传递依赖仍由包管理器解析；完整依赖与平台安装请参照所检出版本的构建说明。测试文件使用临时目录并注入固定时钟，避免真实任务数据和当前日期影响结果。阅读 core-test.rkt 中的 validate-task-text!、service-add-task!、service-update-task-text! 和 service-set-completed! 检查，理解 RackUnit 如何固定业务行为。
 
 完整核心测试入口为：
 
@@ -81,7 +82,7 @@ core-test.rkt 将 current-clock 参数绑定到固定时间，并将 current-tas
 
 ## 第四步：理解界面与 CLI 的边界
 
-当前 Taskly 在三个桌面平台使用 Glaze 的共享 Web 界面，运行在系统 WebView 中，而不是分别维护三个 Rivet 原生界面。Rivet 提供类型化 RPC 契约；backend/main.rkt 将 Glaze 路由通过 RVT1 适配到 Racket 引擎。CLI 则使用同一业务核心。共享契约有助于保持不同入口的行为一致，但仍需各自的验收测试。
+当前 Taskly 在三个桌面平台使用 Glaze 的共享 Web 界面，运行在系统 WebView 中，而不是分别维护三个 Rivet 原生界面。在本章固定修订中，Rivet 仍提供类型化 RPC 契约；backend/main.rkt 将 Glaze 路由通过进程内 RVT1 适配到 Racket 引擎。Glaze 前端与宿主默认使用显式 native GLZ1，TASKLY_TRANSPORT=http 可选择开发适配器。这是两个不同边界：浏览器界面到宿主、宿主到业务引擎；不能把它们混为一个协议，也不能据此断言未来 Taskly 仍必然依赖 Rivet。CLI 则使用同一业务核心。共享契约有助于保持不同入口的行为一致，但仍需各自的验收测试。
 
 先阅读 shared/spec/CLI-SPEC.md，再查看命令帮助：
 
@@ -93,10 +94,10 @@ racket racket/taskly/cli.rkt --help
 
 ## 第五步：构建真实窗口
 
-除了 Racket，还需要 Node 22、pnpm 以及本机 Glaze 所需的 WebView 依赖。按仓库 README，在源码目录执行（以下为 Unix shell 写法）：
+除了 Racket，还需要 Node 22、pnpm 以及本机 Glaze 所需的 WebView 依赖。在完成前面的 Rivet 安装后，使用该修订 CI 中的 GLAZE_PIN，再按 README 在源码目录执行（以下为 Unix shell 写法）：
 
 ```sh
-raco pkg install --auto --no-docs https://github.com/turlamai/glaze.git
+raco pkg install --auto --no-docs https://github.com/turlamai/glaze.git#f50e9fc133b1c4e08b56e5f9661e7d6672dbcfa6
 pnpm install
 pnpm check
 pnpm build
