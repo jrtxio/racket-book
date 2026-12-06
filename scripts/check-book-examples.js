@@ -5,6 +5,17 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const manifest = [
+  [14, 'recursion-invariant', ['(define (sum-to/checked n)']],
+  [15, 'partial-application', ['(define left10 (curry difference 10))']],
+  [16, 'binding-rules', ['(define outer-x 10)']],
+  [20, 'church-boolean', ['(define (church-if/force p then-thunk else-thunk)']],
+  [6, 'evaluation-order', ['(define (record! value)']],
+  [7, 'equality', ['(define text-a (string-copy']],
+  [7, 'crc8-reference', ['(define (crc8-reference data)']],
+  [8, 'list-boundaries', ['(define extended (cons 1 tail))']],
+  [11, 'datum-and-eval', ['(define datum (read (open-input-string']],
+  [12, 'safe-composition', ['(define (parse-inc/safe text)']],
+  [13, 'list-combinators', ["(check-equal? (foldl - 0 '(1 2 3))"]],
   [35, 'syntax-context', ['(define form #\'(+ 1 2))']],
   [35, 'macro-semantics', ['(define-syntax-rule (my-or a b)\n  (let ([tmp a]) (if tmp tmp b)))']],
   [23, 'task-title-validation', ['(define (parse-task-title raw)']],

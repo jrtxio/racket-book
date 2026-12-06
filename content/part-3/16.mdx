@@ -155,6 +155,31 @@ Racket 的 letrec 已经按从左到右求值并依次初始化绑定；不要�
 
 **命名 let 可以理解为构造局部递归过程并在其外部求值初始实参后调用**，专为写循环而生。比起手写一个递归函数再调用它，它把初始值和“每一步怎么推进”摆在一处，读起来更顺——这也是 Racket 里写循环最地道的姿态。
 
+## 实验：绑定的作用域与初始化
+
+将下面代码保存为 binding-rules.rkt。三个例子使用同一个外层 x，分别检查平行作用域、顺序作用域和递归初始化。
+
+```racket
+#lang racket
+(require rackunit)
+
+(define outer-x 10)
+(check-equal? (let ([outer-x 1] [y outer-x]) y) 10)
+(check-equal? (let* ([outer-x 1] [y outer-x]) y) 1)
+(check-exn exn:fail:contract:variable?
+           (lambda () (letrec ([x x]) x)))
+(check-equal?
+ (letrec ([even-local? (lambda (n)
+                         (or (zero? n) (odd-local? (sub1 n))))]
+          [odd-local? (lambda (n)
+                        (and (not (zero? n)) (even-local? (sub1 n))))])
+   (list (even-local? 8) (odd-local? 8) (odd-local? 7)))
+ '(#t #f #t))
+(check-equal? (let ([loop 4]) (let loop ([n loop]) n)) 4)
+```
+
+运行 raco test binding-rules.rkt。第三项说明可见不等于已经初始化；第四项中的两个 lambda 主体在绑定初始化完成后才执行（输入约定为非负整数）。最后一项验证命名 let 的初始参数在递归名字的作用域之外求值。
+
 ## 一个伏笔：let 其实是 lambda 的糖
 
 回到最普通的 `let`。它看着像个特殊的绑定语法，其实可以完全用 `lambda` 写出来：
