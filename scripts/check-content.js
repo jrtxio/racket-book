@@ -16,10 +16,16 @@ function chapterTitle(file) {
 }
 
 const main = [];
-for (let part = 1; part <= 7; part += 1) {
+const volumeRanges = [[1, 5], [6, 13], [14, 22], [23, 26], [27, 34], [35, 42], [43, 60]];
+for (let part = 1; part <= volumeRanges.length; part += 1) {
   const dir = path.join(CONTENT, `part-${part}`);
   for (const name of fs.readdirSync(dir).filter(n => /\.mdx?$/.test(n))) {
     const slug = name.replace(/\.mdx?$/, '');
+    const [first, last] = volumeRanges[part - 1];
+    const number = Number(slug);
+    if (!/^[1-9]\d*$/.test(slug) || number < first || number > last) {
+      fail(`part-${part}: invalid chapter filename ${name}; expected ${first}–${last}`);
+    }
     main.push({
       part: `part-${part}`,
       slug,
@@ -44,6 +50,14 @@ const appendix = fs.readdirSync(appendixDir)
   })
   .sort((a, b) => a.number - b.number);
 
+if (!fs.existsSync(path.join(CONTENT, 'preface.mdx')) || !chapterTitle(path.join(CONTENT, 'preface.mdx'))) {
+  fail('missing preface or its H1 title');
+}
+if (new Set(main.map(ch => ch.number)).size !== main.length) fail('duplicate chapter number');
+if (new Set(appendix.map(ch => ch.number)).size !== appendix.length) fail('duplicate appendix number');
+for (const ch of appendix) {
+  if (!/^[1-6]$/.test(ch.slug)) fail(`invalid appendix filename ${ch.slug}`);
+}
 if (main.length !== 60) fail(`expected 60 main chapters, found ${main.length}`);
 if (appendix.length !== 6) fail(`expected 6 appendix articles, found ${appendix.length}`);
 
@@ -60,9 +74,15 @@ for (const ch of [...main, ...appendix]) {
 function parseReadmeChapterRows(filename) {
   const text = fs.readFileSync(path.join(ROOT, filename), 'utf8');
   const rows = new Map();
-  for (const match of text.matchAll(/^\|\s*(\d+)\s*\|\s*(.*?)\s*\|\s*$/gm)) {
+  const appendixHeading = text.search(/^### (?:Appendix \(附录\)|附录)\s*$/m);
+  const mainText = appendixHeading < 0 ? text : text.slice(0, appendixHeading);
+  for (const match of mainText.matchAll(/^\|\s*(\d+)\s*\|\s*(.*?)\s*\|\s*$/gm)) {
     const n = Number(match[1]);
-    if (n >= 1 && n <= 60 && !rows.has(n)) rows.set(n, match[2].trim());
+    if (rows.has(n)) fail(`${filename}: duplicate chapter row ${n}`);
+    rows.set(n, match[2].trim());
+  }
+  if (JSON.stringify([...rows.keys()]) !== JSON.stringify(main.map(ch => ch.number))) {
+    fail(`${filename}: main chapter numbers/order differ from manuscript`);
   }
   return { text, rows };
 }
@@ -83,7 +103,12 @@ for (const filename of ['README.md', 'README.zh-CN.md']) {
     const appendixText = text.slice(appendixHeading).split(/\n## /)[0];
     const appendixRows = new Map();
     for (const match of appendixText.matchAll(/^\|\s*(\d+)\s*\|\s*(.*?)\s*\|\s*$/gm)) {
-      appendixRows.set(Number(match[1]), match[2].trim());
+      const n = Number(match[1]);
+      if (appendixRows.has(n)) fail(`${filename}: duplicate appendix row ${n}`);
+      appendixRows.set(n, match[2].trim());
+    }
+    if (JSON.stringify([...appendixRows.keys()]) !== JSON.stringify(appendix.map(ch => ch.number))) {
+      fail(`${filename}: appendix numbers/order differ from manuscript`);
     }
     for (const ch of appendix) {
       if (appendixRows.get(ch.number) !== ch.title) {
@@ -133,6 +158,21 @@ for (const file of walk(CONTENT)) {
     const route = `/book/${m[1]}/chapter/${m[2].replace(/\/$/, '')}`;
     if (!validRoutes.has(route)) {
       fail(`${path.relative(ROOT, file)}: broken internal chapter link ${route}`);
+    }
+  }
+}
+
+// Validate repository-relative reader/documentation entry links. Network URLs
+// are deliberately not fetched here; their availability is a separate check.
+for (const name of ['README.md', 'README.zh-CN.md', 'docs/READING.md', 'docs/READING.zh-CN.md']) {
+  const file = path.join(ROOT, name);
+  const prose = fs.readFileSync(file, 'utf8').replace(/^```[^\n]*\n[\s\S]*?^```[ \t]*$/gm, '');
+  for (const m of prose.matchAll(/!?\[[^\]\n]*\]\(([^\s)]+)\)/g)) {
+    const href = m[1];
+    if (/^(?:[a-z][a-z\d+.-]*:|\/|#)/i.test(href)) continue;
+    const target = path.resolve(path.dirname(file), href.split(/[?#]/)[0]);
+    if (!target.startsWith(ROOT + path.sep) || !fs.existsSync(target)) {
+      fail(`${name}: missing repository-relative target ${href}`);
     }
   }
 }

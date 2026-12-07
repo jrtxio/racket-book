@@ -12,7 +12,7 @@
 
 The book is free and needs no account. Chapters are educational material, not a promise that every example works on every Racket version, OS or hardware. Record your actual environment and compare errors with the chapter’s assumptions.
 
-The [Taskbook companion project](examples/taskbook/README.md) accompanies chapter 59: a small standalone Racket CLI and SQLite application with its own tests and data format, independent of Taskly.
+The [Taskbook companion project](examples/taskbook/README.md) accompanies chapter 59: a standalone teaching project with a CLI, SQLite, a local HTTP API and a desktop window, with its own tests and data format, independent of Taskly. See [chapter 5's learning routes](https://racket.jrtx.site/book/part-1/chapter/5/) and the [content acceptance guide](docs/CONTENT-ACCEPTANCE.md) for the tested environment and verification boundaries.
 
 ## Book Structure
 
@@ -128,7 +128,7 @@ Embedding Racket, compiling Racket from source, language implementation, standar
 
 ## Reader Feedback
 
-Every page has a feedback box: readers can report an issue with the page — or with a selected passage — and it lands as a prefilled [GitHub issue](https://github.com/turlamai/racket-programming/issues?q=is%3Aissue%20label%3Abook-feedback) labeled `book-feedback`. The form is defined in [.github/ISSUE_TEMPLATE/page-feedback.yml](.github/ISSUE_TEMPLATE/page-feedback.yml).
+Chapter pages have a feedback box: a chapter or selected passage opens a prefilled public GitHub issue draft, not an automatically submitted report. Review the text before opening the link and before submitting; the selection is included in the destination URL. The current reader does not automatically apply a label. Alternatively, choose the [chapter feedback form](https://github.com/turlamai/racket-programming/issues/new?template=page-feedback.yml), which requests the environment and applies `book-feedback`. Include the chapter URL, actual Racket version, OS/architecture and book revision if known. See [reader guidance](docs/READING.md) for privacy and recovery.
 
 ## Tech Stack
 
@@ -141,11 +141,14 @@ Every page has a feedback box: readers can report an issue with the page — or 
 Use full Racket 9.3. Install the pinned Folio revision from the [build guide](pollen-pilot/README.md), then run from this repository:
 
 ```sh
+bash scripts/check-book
 raco folio build
 raco folio check
 python3 -m http.server 8765 --directory dist
 ```
 
+
+For a clean-commit reproduction of the source checks, two independent builds and publication verification, run `bash scripts/reproduce-book.sh`. Add `--browser` for the pinned Chromium checks after meeting the [prerequisites](pollen-pilot/README.md). This does not publish the book or overwrite `dist/`.
 
 ## Project Structure
 
