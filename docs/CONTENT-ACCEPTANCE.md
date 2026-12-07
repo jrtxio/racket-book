@@ -28,6 +28,10 @@ under the existing appendix URL structure. Heading fragments removed by the
 editorial revision resolve at the start of the original chapter. Identical
 headings retain their existing fragments.
 
+## Thematic navigation
+
+The homepage uses five expandable knowledge areas, the preface and appendix, generated from `pollen-pilot/learning-paths.json`. Each of the 60 chapters appears exactly once in the main directory; the cross-topic library index is separate. The source check verifies the bilingual README map and rejects retired GUI tutorial references in the manuscript. Publication verification checks the generated directory, all existing routes, and library shortcuts. Search, sequential previous/next links, volume landing pages and old semantic heading aliases remain in place; replaced content does not promise passage-level equivalence for prior bookmarks. Browser checks still need to pass for the candidate.
+
 ## Clean-commit reproduction
 
 Run `bash scripts/reproduce-book.sh` from a Git checkout with the prerequisites in the [build guide](../pollen-pilot/README.md). The independent Ubuntu workflow checks invalid arguments, archives HEAD, installs pinned Folio in a fresh user environment, runs source checks and compares two verified publications without changing the checkout. PR #30 passed [publication](https://github.com/turlamai/racket-programming/actions/runs/47730156780) and [isolated reproduction](https://github.com/turlamai/racket-programming/actions/runs/47730156901), then merged at `1adec17bd2a438433520129d89fc035f8aa1701d`. These are historical results for that revision, not evidence of the final combined commit. The optional `--browser` wrapper still requires separate execution; ordinary publication CI already verifies reader interaction and rendered code. The wrapper does not run optional library/native FFI labs.

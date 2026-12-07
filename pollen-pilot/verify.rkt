@@ -1,5 +1,5 @@
 #lang racket/base
-(require racket/file racket/list racket/path racket/string folio/publication)
+(require racket/file racket/list racket/path racket/string folio/publication "learning-paths.rkt")
 (provide verify-book)
 
 ;; Chapter numbers are public URL components and must stay in their original volumes.
@@ -35,6 +35,17 @@
   (check (equal? urls (map (lambda (route) (string-append "https://racket.jrtx.site/" route))
                            sitemap-routes))
          "Sitemap differs from the published routes")
+  (define groups (read-learning-paths))
+  (define home (file->string (build-path root "index.html")))
+  (define toc (regexp-match #px"(?s:<nav id=\"book-toc\"[^>]*>(.*?)</nav>)" home))
+  (check (and toc (equal? (cadr toc) (learning-directory groups entries)))
+         "Homepage learning directory differs from canonical mapping")
+  (define links (regexp-match* #px"href=\"([^\"]+)\"" (cadr toc) #:match-select cadr))
+  (check (equal? (sort links string<?) (sort chapter-routes string<?))
+         "Homepage directory must link every chapter exactly once")
+  (define libraries (regexp-match #px"(?s:<nav id=\"library-index\"[^>]*>(.*?)</nav>)" home))
+  (check (and libraries (equal? (cadr libraries) (library-directory groups entries)))
+         "Homepage library index differs from canonical mapping")
   (define legacy-headings (call-with-input-file "pollen-pilot/legacy-headings.rktd" read))
   (for ([entry (in-list entries)])
     (define slug (hash-ref entry 'slug))
