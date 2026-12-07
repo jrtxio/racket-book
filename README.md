@@ -16,7 +16,17 @@ The [Taskbook companion project](examples/taskbook/README.md) accompanies chapte
 
 ## Book Structure
 
-Seven volumes (60 chapters) + appendix (6 articles). The narrative arc goes: from plain confusion to theoretical foundations to hands-on practice.
+Five knowledge areas, seven original volumes (60 chapters) + appendix (6 articles). The reading map is thematic; the canonical volume directory below preserves chapter numbers, URLs and linear reading order.
+
+| Area | Primary chapters | Focus |
+| --- | --- | --- |
+| 1. Language foundations | 1–19, 23–27 | Computation, data, functions, state and objects |
+| 2. Advanced language | 20–22, 35–42, 46 | Computation models, modules, macros, types and languages |
+| 3. Application development | 28–34, 52–55, 57–58 | Desktop, database, Web and FFI |
+| 4. Engineering and delivery | 43–45, 47–51, 56 | Execution, tooling, tests, packaging and deployment |
+| 5. Libraries and capstones | 59–60 | Independent teaching projects, real products and mature library labs |
+
+For library labs, use CRC (7), Validate (26), Folio (41, 48), Keel (46), Waybill (49), Glaze/Rivet (30–33) and Loom (55) at the point where the underlying problem is introduced. Library APIs are optional, version-specific applications of the fundamentals.
 
 ### Part 1: 起点：编程与计算的本质 (Foundations)
 
@@ -115,7 +125,7 @@ Seven volumes (60 chapters) + appendix (6 articles). The narrative arc goes: fro
 
 ### Appendix (附录)
 
-Embedding Racket, compiling Racket from source, language implementation, standard GUI controls, custom canvas drawing, and gui-easy.
+Embedding Racket, compiling Racket from source, language implementation, standard GUI controls, custom canvas drawing, and framework-independent application state.
 
 | # | Title |
 |---|-------|
@@ -124,7 +134,7 @@ Embedding Racket, compiling Racket from source, language implementation, standar
 | 3 | Racket 语言实现剖析 |
 | 4 | Racket GUI 标准控件与选型 |
 | 5 | 自定义控件与 Canvas |
-| 6 | gui-easy 声明式 GUI |
+| 6 | 应用状态、事件与派生视图 |
 
 ## Reader Feedback
 

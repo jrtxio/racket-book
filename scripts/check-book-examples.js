@@ -5,6 +5,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const manifest = [
+  ['appendix/6', 'counter-state-view', ['(define (counter-step state event)']],
   [24, 'event-results', ['(define (await-message timeout evt)']],
   [25, 'event-state-machine', ['(struct transition-ok (state)']],
   [36, 'continuation-state', ["(define state-tag (make-continuation-prompt-tag 'state-demo))"]],
@@ -75,7 +76,9 @@ let failed = 0;
 try {
   for (const [chapter, name, anchors] of manifest) {
     try {
-      const source = path.join(root, 'content', 'part-' + (chapter <= 5 ? 1 : chapter <= 13 ? 2 : chapter <= 22 ? 3 : chapter <= 26 ? 4 : chapter <= 34 ? 5 : chapter <= 42 ? 6 : 7), chapter + '.mdx');
+      const source = typeof chapter === 'string'
+        ? path.join(root, 'content', chapter + '.mdx')
+        : path.join(root, 'content', 'part-' + (chapter <= 5 ? 1 : chapter <= 13 ? 2 : chapter <= 22 ? 3 : chapter <= 26 ? 4 : chapter <= 34 ? 5 : chapter <= 42 ? 6 : 7), chapter + '.mdx');
       const blocks = [...fs.readFileSync(source, 'utf8').matchAll(/^```racket[ \t]*\r?\n([\s\S]*?)^```[ \t]*\r?$/gm)].map(m => m[1]);
       const snippets = anchors.map(anchor => {
         const matches = blocks.filter(b => b.includes(anchor));

@@ -1,6 +1,15 @@
 ;; Heading fragments published before the December 2026 editorial revision.
 ;; Removed sections fall back to the start of their original chapter.
 #hash(
+  ("book/appendix/chapter/6" .
+   ("observable状态自己会通知"
+    "view声明界面而非组装控件"
+    "一个计数器看清整套循环"
+    "什么时候值得上-gui-easy"
+    "列表与派生状态组合出来的界面"
+    "命令式-gui-的累累在哪"
+    "控件回调谁的-lambda-吃几个参数"
+    "验收与版本边界"))
   ("book/appendix/chapter/3" .
    ("1-不是直接的机器码默认情况"))
   ("book/part-1/chapter/1" .

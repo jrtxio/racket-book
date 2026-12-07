@@ -1,0 +1,179 @@
+[
+  {
+    "id": "learning-1",
+    "title": "语言基础",
+    "title_en": "Language foundations",
+    "description": "计算、数据、函数、状态、对象",
+    "description_en": "Computation, data, functions, state and objects",
+    "topics": [
+      {
+        "title": "计算与函数",
+        "title_en": "Computation and functions",
+        "chapters": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19
+        ]
+      },
+      {
+        "title": "状态与对象",
+        "title_en": "State and objects",
+        "chapters": [
+          23,
+          24,
+          25,
+          26,
+          27
+        ]
+      }
+    ]
+  },
+  {
+    "id": "learning-2",
+    "title": "语言进阶",
+    "title_en": "Advanced language",
+    "description": "计算模型、模块、宏、类型与语言设计",
+    "description_en": "Computation models, modules, macros, types and languages",
+    "topics": [
+      {
+        "title": "计算模型",
+        "title_en": "Computation models",
+        "chapters": [
+          20,
+          21,
+          22
+        ]
+      },
+      {
+        "title": "语言设计",
+        "title_en": "Language design",
+        "chapters": [
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42
+        ]
+      },
+      {
+        "title": "契约与类型",
+        "title_en": "Contracts and types",
+        "chapters": [
+          46
+        ]
+      }
+    ]
+  },
+  {
+    "id": "learning-3",
+    "title": "应用开发",
+    "title_en": "Application development",
+    "description": "桌面、数据库、Web、FFI",
+    "description_en": "Desktop, database, Web and FFI",
+    "topics": [
+      {
+        "title": "桌面开发",
+        "title_en": "Desktop development",
+        "chapters": [
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34
+        ]
+      },
+      {
+        "title": "数据与 Web",
+        "title_en": "Data and Web",
+        "chapters": [
+          52,
+          53,
+          54,
+          55
+        ]
+      },
+      {
+        "title": "HTML 与跨语言调用",
+        "title_en": "HTML and foreign interfaces",
+        "chapters": [
+          57,
+          58
+        ]
+      }
+    ]
+  },
+  {
+    "id": "learning-4",
+    "title": "软件工程与交付",
+    "title_en": "Engineering and delivery",
+    "description": "执行、工具链、测试、打包、部署",
+    "description_en": "Execution, tooling, tests, packaging and deployment",
+    "topics": [
+      {
+        "title": "执行与交互",
+        "title_en": "Execution and interaction",
+        "chapters": [
+          43,
+          44,
+          45
+        ]
+      },
+      {
+        "title": "工程工具链",
+        "title_en": "Engineering tools",
+        "chapters": [
+          47,
+          48,
+          49,
+          50,
+          51
+        ]
+      },
+      {
+        "title": "Web 部署",
+        "title_en": "Web deployment",
+        "chapters": [
+          56
+        ]
+      }
+    ]
+  },
+  {
+    "id": "learning-5",
+    "title": "生态库与综合实战",
+    "title_en": "Libraries and capstones",
+    "description": "独立教学项目、真实产品及成熟库案例",
+    "description_en": "Independent teaching projects, real products and mature library labs",
+    "topics": [
+      {
+        "title": "综合项目",
+        "title_en": "Capstones",
+        "chapters": [
+          59,
+          60
+        ]
+      }
+    ]
+  }
+]

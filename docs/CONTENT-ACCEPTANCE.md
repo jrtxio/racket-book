@@ -17,7 +17,7 @@ raco folio check
 ```
 
 The book checks cover source numbering, README titles, image references and
-alternative text, internal links, Racket syntax, 60 selected example groups
+alternative text, internal links, Racket syntax, 61 selected manuscript example groups (60 main-chapter groups and one appendix group)
 extracted directly from the manuscript, the standalone Taskbook project tests (including actual CLI subprocesses, SQLite rollback and local HTTP handler/CLI data interoperability and real loopback HTTP/CLI restart smoke on Ubuntu CI, display-independent desktop controller tests and desktop module compilation), and Web and FFI smoke tests. The
 shared CI action builds twice, compares the output trees and runs browser
 checks for every chapter, including rendered code fidelity.
