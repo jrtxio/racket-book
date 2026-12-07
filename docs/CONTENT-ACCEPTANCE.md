@@ -17,7 +17,7 @@ raco folio check
 ```
 
 The book checks cover source numbering, README titles, image references and
-alternative text, internal links, Racket syntax, 60 selected example groups
+alternative text, internal links, Racket syntax, 61 selected manuscript example groups (60 main-chapter groups and one appendix group)
 extracted directly from the manuscript, the standalone Taskbook project tests (including actual CLI subprocesses, SQLite rollback and local HTTP handler/CLI data interoperability and real loopback HTTP/CLI restart smoke on Ubuntu CI, display-independent desktop controller tests and desktop module compilation), and Web and FFI smoke tests. The
 shared CI action builds twice, compares the output trees and runs browser
 checks for every chapter, including rendered code fidelity.
@@ -27,6 +27,10 @@ preface, home page and sitemap. The new appendices use chapter numbers 4–6
 under the existing appendix URL structure. Heading fragments removed by the
 editorial revision resolve at the start of the original chapter. Identical
 headings retain their existing fragments.
+
+## Thematic navigation
+
+The homepage uses five expandable knowledge areas, the preface and appendix, generated from `pollen-pilot/learning-paths.json`. Each of the 60 chapters appears exactly once in the main directory; the cross-topic library index is separate. The source check verifies the bilingual README map and rejects retired GUI tutorial references in the manuscript. Publication verification checks the generated directory, all existing routes, and library shortcuts. Search, sequential previous/next links, volume landing pages and old semantic heading aliases remain in place; replaced content does not promise passage-level equivalence for prior bookmarks. Browser checks still need to pass for the candidate.
 
 ## Clean-commit reproduction
 
