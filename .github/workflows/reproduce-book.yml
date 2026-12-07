@@ -1,0 +1,48 @@
+name: Verify isolated book reproduction
+on:
+  pull_request:
+    paths:
+      - 'scripts/reproduce-book.sh'
+      - '.github/workflows/reproduce-book.yml'
+      - 'pollen-pilot/README.md'
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/reproduce-book.sh'
+      - '.github/workflows/reproduce-book.yml'
+      - 'pollen-pilot/README.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: Bogdanp/setup-racket@2466913449df77df2bad149d1f2fc4e1ea4795dd # v1.15
+        with:
+          version: '9.3'
+          distribution: full
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22.22.0'
+      - name: Check command validation and shell syntax
+        shell: bash
+        run: |
+          bash -n scripts/reproduce-book.sh
+          result=0
+          bash scripts/reproduce-book.sh --invalid || result=$?
+          test "$result" -eq 2
+          result=0
+          bash scripts/reproduce-book.sh --browser extra || result=$?
+          test "$result" -eq 2
+      - name: Reproduce the book from a clean Git archive
+        run: bash scripts/reproduce-book.sh
+      - name: Confirm checkout untouched
+        shell: bash
+        run: |
+          test ! -e dist
+          test -z "$(git status --porcelain --untracked-files=all)"
