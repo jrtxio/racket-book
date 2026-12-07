@@ -13,6 +13,18 @@ raco folio check
 python3 -m http.server 8765 --directory dist
 ```
 
+## Isolated reproduction from a commit
+
+From a Git checkout of the book, run:
+
+```sh
+bash scripts/reproduce-book.sh
+# Optional browser interaction checks, with dependencies already available:
+bash scripts/reproduce-book.sh --browser
+```
+
+Requires Git, Bash, tar, diff, full Racket CS 9.3, Node.js 22.22.0 and network access. The optional browser step also needs npm and Playwright's Chromium OS dependencies; install these using the documented Playwright prerequisites rather than running the book script with elevated privileges. The script archives the checkout's HEAD, ignoring local uncommitted edits; prints the exact book and Folio revisions; uses a fresh temporary PLTUSERHOME and output directories; runs the book checks and verifies two identical builds. It does not overwrite the checkout's `dist/`, install browser dependencies system-wide or deploy. Temporary output and optional browser screenshots are removed on exit. For persistent preview/artifacts use the manual build commands above or the CI publication/browser-visual-review artifacts. The optional browser check tests the same pinned reader script as CI, not physical-device behavior. Neither invocation runs the separately pinned optional library/native FFI labs.
+
 Use a new target with `raco folio --output <path> build` to rebuild while the
 previous output is still present. The manuscript adapter owns the book's URLs
 and editorial checks. Folio owns reading, styling, indexing and rendering.

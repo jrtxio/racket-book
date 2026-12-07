@@ -1,5 +1,5 @@
 name: 章节反馈
-description: 某一章的错误、不清楚的讲解、跑不起来的代码——从书页里点反馈按钮会自动填好页面信息
+description: 报告某一章的错误、不清楚的讲解或无法运行的代码；请附章节地址与复现环境
 title: "【章节反馈】"
 labels: ["book-feedback"]
 body:
@@ -24,11 +24,32 @@ body:
     id: page-url
     attributes:
       label: 页面
-      description: 从书页点反馈按钮会自动填好，一般不用改。
+      description: 请粘贴章节 URL；如果是通过书页预填的草稿，请保留页面信息。
       placeholder: https://racket.jrtx.site/book/...
   - type: textarea
     id: quote
     attributes:
       label: 选中的原文
-      description: 如果你用的是书页里的"反馈这段"按钮，这里会带上你选中的文字。
+      description: 仅粘贴与问题相关的原文，提交前检查公开内容，不要包含密钥、个人信息或私有源码。
       render: markdown
+  - type: input
+    id: racket-version
+    attributes:
+      label: Racket 版本
+      description: 粘贴 racket --version 的输出（涉及代码时）。
+      placeholder: Racket v9.3 [cs]
+  - type: input
+    id: environment
+    attributes:
+      label: 操作系统与 CPU 架构
+      placeholder: Ubuntu 24.04 x86_64 / macOS arm64
+  - type: input
+    id: revision
+    attributes:
+      label: 书稿 commit 或阅读日期
+      description: 已知 commit 时填写；否则提供阅读日期，便于追踪修订。
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 最小复现与期望结果
+      description: 相关命令、实际错误与预期结果；不要粘贴秘密或私有项目代码。

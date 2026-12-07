@@ -12,7 +12,7 @@
 
 本书免费，无需账号。章节属于教学材料，不保证所有示例在每个 Racket 版本、系统或硬件上都可运行。记录实际环境，并将错误与章节前提核对。
 
-[Taskbook 配套工程](examples/taskbook/README.zh-CN.md) 对应第 59 章：独立 Racket CLI 与 SQLite 小应用，拥有独立测试及数据格式，与真实 Taskly 产品分离。
+[Taskbook 配套工程](examples/taskbook/README.zh-CN.md) 对应第 59 章：包含 CLI、SQLite、本地 HTTP API 和桌面窗口的独立教学项目，拥有自己的测试与数据格式，不依赖 Taskly。另见[第 5 章学习路线](https://racket.jrtx.site/book/part-1/chapter/5/)和[内容验收指南](docs/CONTENT-ACCEPTANCE.md)，了解验证环境及边界。
 
 ## 全书结构
 
@@ -142,7 +142,7 @@
 
 ## 读者反馈
 
-每一页底部都有反馈入口：读者可以反馈整页问题，也可以选中一段文字定点反馈，提交后自动生成带页面信息的 [GitHub issue](https://github.com/turlamai/racket-programming/issues?q=is%3Aissue%20label%3Abook-feedback)（自动打 `book-feedback` 标签）。表单定义在 [.github/ISSUE_TEMPLATE/page-feedback.yml](.github/ISSUE_TEMPLATE/page-feedback.yml)。
+章节页有反馈入口：反馈整章或选中的原文，会打开预填的公开 GitHub Issue 草稿，不会自动提交。打开链接前和提交前都请检查内容；选中文字包含在目标 URL 中。当前阅读器不会自动打标签。也可主动选择[章节反馈表单](https://github.com/turlamai/racket-programming/issues/new?template=page-feedback.yml)，填写环境信息并使用 `book-feedback` 标签。请注明章节 URL、实际 Racket 版本、系统及架构，以及已知的书稿修订。隐私和恢复说明见[阅读指南](docs/READING.zh-CN.md)。
 
 ## 技术栈
 
@@ -155,11 +155,14 @@
 使用 Racket 9.3 完整发行版。按[构建指南](pollen-pilot/README.md)安装固定版本的 Folio，然后在书籍仓运行：
 
 ```sh
+bash scripts/check-book
 raco folio build
 raco folio check
 python3 -m http.server 8765 --directory dist
 ```
 
+
+要从干净的 Git 提交复现源码检查、两次独立构建及出版验证，可执行 `bash scripts/reproduce-book.sh`。满足[环境要求](pollen-pilot/README.md)后加 `--browser` 可运行固定版本 Chromium 阅读器检查。脚本不会发布书站或覆盖 `dist/`。
 
 ## 项目结构
 
