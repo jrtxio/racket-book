@@ -226,6 +226,38 @@ phase-demo.rkt：
 
 还要注意，(twice-literal (+ 10 11)) 不满足整数**字面量**的语法约定，即使表达式在运行时能得到整数。想处理任意数值表达式，应使用普通的 twice-number 函数，或者让宏生成运行时代码，不应强行在展开时求值任意用户表达式。
 
+## 实验：模块实例与导入副作用
+
+同一命名空间、同一模块路径与阶段下，模块实例通常会复用。这个例子用一个小型计数器演示两个导入者共享同一个库的状态；并不意味着模块全局变量会跨进程、place 或任意命名空间共享。在空目录保存下列两个文件。
+
+shared-counter.rkt：
+
+```racket
+#lang racket/base
+(provide next-count! current-count)
+(define count 0)
+(define (next-count!)
+  (set! count (add1 count))
+  count)
+(define (current-count) count)
+```
+
+module-instance-test.rkt：
+
+```racket
+#lang racket/base
+(require rackunit
+         (prefix-in a: "shared-counter.rkt")
+         (prefix-in b: "shared-counter.rkt"))
+(check-equal? (a:current-count) 0)
+(check-equal? (a:next-count!) 1)
+(check-equal? (b:current-count) 1)
+(check-equal? (b:next-count!) 2)
+(check-equal? (a:current-count) 2)
+```
+
+执行 raco test module-instance-test.rkt。prefix-in 只改变导入到当前模块的名字，不会创建独立的计数器。若需要多份独立状态，可以提供构造器或工厂函数，让调用者显式创建实例，而不是依赖重新 require。
+
 ## 三个动作，一个对象
 
 把前面几点收拢一下。Racket 模块机制里，你最常打交道的就三个动作：

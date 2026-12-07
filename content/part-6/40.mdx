@@ -55,7 +55,7 @@ p
 ;; => 42 没再打印——缓存命中，body 没再执行
 ```
 
-普通 delay 创建的 promise 在首次 force 时计算，随后复用缓存的结果；如果计算抛出异常，该异常也会被缓存。这里不讨论特殊 promise 类型或并发 force 的行为。 算完的结果被缓存进 promise，之后每次 `force` 直接返回。这个“只算一次”是惰性用来提效的根：贵的那段计算，要么不算，要么只算一遍。
+普通 delay 创建的 promise 在首次 force 时计算，随后复用缓存的结果；如果计算抛出异常，该异常也会被缓存。重复 force 已成功完成的 promise 得到缓存值，重复 force 已失败的 promise 则再次抛出缓存的异常。这个“只算一次”是惰性用来提效的根：贵的那段计算，要么不算，要么只算一遍。
 
 ## lazy：能串成链的 promise
 
@@ -180,6 +180,36 @@ lazy 支持在尾位置组合 promise，避免为每层链接保留待完成的 
 ```
 
 保存为 lazy-test.rkt 并运行 raco test lazy-test.rkt，预期八项检查通过。测试既验证正常结果的缓存，也验证异常不会导致普通 promise 的主体重复执行。
+
+## 实验：缓存、每次求值与延迟链
+
+promise 不只有一种语义。delay/name 每次 force 都重新计算；普通 delay 进行缓存。delay 产生嵌套 promise 时，一次 force 不会递归强制内层；lazy 则支持组合这种链。保存为 promise-kinds.rkt：
+
+```racket
+#lang racket
+(require racket/promise rackunit)
+
+(define evaluations 0)
+(define (next-value)
+  (set! evaluations (add1 evaluations))
+  evaluations)
+(define cached (delay (next-value)))
+(define uncached (delay/name (next-value)))
+(check-equal? (force cached) 1)
+(check-equal? (force cached) 1)
+(check-equal? (force uncached) 2)
+(check-equal? (force uncached) 3)
+(check-equal? evaluations 3)
+
+(define nested (delay 42))
+(check-true (promise? (force (delay nested))))
+(check-equal? (force (lazy nested)) 42)
+(check-equal? (call-with-values
+               (lambda () (force (delay (values 1 2)))) list)
+              '(1 2))
+```
+
+运行 raco test promise-kinds.rkt。缓存策略会影响副作用次数，不能随意替换。普通 promise 正在运行时再次 force 可能报错；跨线程等待需考虑 delay/sync 等明确的同步机制，不能把普通 delay 当成线程安全的通用任务调度器。参见 [Delayed Evaluation](https://docs.racket-lang.org/reference/Delayed_Evaluation.html)。
 
 ## 一个伏笔：stream-cons 是宏
 

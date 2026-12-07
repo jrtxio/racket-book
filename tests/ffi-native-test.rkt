@@ -2,10 +2,10 @@
 ;; SPDX-License-Identifier: MIT
 (require ffi/unsafe rackunit)
 
-(define args (current-command-line-arguments))
-(unless (= (vector-length args) 1)
-  (error 'ffi-native-test "expected absolute shared library path"))
-(define lib (ffi-lib (vector-ref args 0)))
+(define library-path (getenv "BOOK_FFI_LIBRARY"))
+(unless (and library-path (absolute-path? library-path))
+  (error 'ffi-native-test "BOOK_FFI_LIBRARY must be an absolute shared library path"))
+(define lib (ffi-lib library-path))
 (define add (get-ffi-obj "book_add" lib (_fun _int32 _int32 -> _int32)))
 (define twice
   (get-ffi-obj "book_twice" lib (_fun (_fun _int32 -> _int32) _int32 -> _int32)))

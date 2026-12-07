@@ -5,6 +5,11 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const manifest = [
+  [24, 'event-results', ['(define (await-message timeout evt)']],
+  [25, 'event-state-machine', ['(struct transition-ok (state)']],
+  [36, 'continuation-state', ["(define state-tag (make-continuation-prompt-tag 'state-demo))"]],
+  [40, 'promise-kinds', ['(define uncached (delay/name (next-value)))']],
+  [41, 'strict-json-dsl', ['(define (eval-json/strict expr)']],
   [14, 'recursion-invariant', ['(define (sum-to/checked n)']],
   [15, 'partial-application', ['(define left10 (curry difference 10))']],
   [16, 'binding-rules', ['(define outer-x 10)']],
@@ -54,6 +59,8 @@ const manifest = [
   [59, 'task-model', ['(define (add-task tasks title)']],
 ];
 const multi = [
+  [38, 'module-instance', {'shared-counter.rkt': ['(provide next-count! current-count)'], 'module-instance-test.rkt': ['(prefix-in a: "shared-counter.rkt")']}, 'module-instance-test.rkt'],
+  [39, 'include-context', {'expression.rkti': ['(+ x 1)'], 'include-test.rkt': ['(let ([x 10]) (include "expression.rkti"))']}, 'include-test.rkt'],
   [38, 'phase-imports', {'phase-helper.rkt': ['(provide twice-number)'], 'phase-demo.rkt': ['(define-syntax (twice-literal stx)']}, 'phase-demo.rkt'],
   [46, 'typed-task-boundary', {'typed-task.rkt': ['(struct typed-task ([id : Positive-Integer]'], 'typed-task-test.rkt': ['(require rackunit "typed-task.rkt")']}, 'typed-task-test.rkt'],
   [46, 'typed-task-rejection', {'typed-task.rkt': ['(struct typed-task ([id : Positive-Integer]'], 'typed-task-bad.rkt': ['(complete-typed-task 42)'], 'typed-rejection-test.rkt': ['(define-runtime-path bad-module']}, 'typed-rejection-test.rkt'],

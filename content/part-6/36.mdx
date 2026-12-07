@@ -1,6 +1,6 @@
 # 延续——Racket 里的时间旅行
 
-> 延续（continuation）是“计算剩下要做的事”。`call/cc` 把它打包成一个可调用的值，你可以存起来、传出去、以后再跳回去。恢复捕获的延续需要遵守提示边界和运行时约束。
+> 延续（continuation）是“计算剩下要做的事”。`call/cc` 把它打包成一个可调用的值，你可以保存、传递并在满足控制边界时调用它。恢复捕获的延续需要遵守提示边界和运行时约束。
 
 前面我们已经学会调用函数：函数算出结果后，调用它的表达式便可以继续计算。但你有没有想过：要是能保存住“此刻之后程序要做的全部事”，以后随时跳回这个点，甚至跳好几次呢？
 
@@ -60,6 +60,38 @@ Racket 把“计算的剩余部分”做成了一等公民，可以存进变量�
 
 普通过程返回到调用处，而延续可以在规定的提示边界和其他运行时约束下转移控制流。这样的机制能够表达非本地退出、生成器与其他控制结构。
 
+## 实验：恢复计算不是恢复旧数据
+
+将捕获的延续放在明确的 prompt 内部，同时在外部保留一个可变计数器。恢复两次后，计数器会继续增长，而不是恢复到捕获时的值。保存为 continuation-state.rkt：
+
+```racket
+#lang racket
+(require rackunit)
+
+(define state-tag (make-continuation-prompt-tag 'state-demo))
+(define state-k #f)
+(define visits 0)
+(define (inside-state thunk)
+  (call-with-continuation-prompt thunk state-tag))
+
+(check-equal?
+ (inside-state
+  (lambda ()
+    (define result
+      (call/cc (lambda (k) (set! state-k k) 10) state-tag))
+    (set! visits (add1 visits))
+    (list result visits)))
+ '(10 1))
+(check-equal? (inside-state (lambda () (state-k 20))) '(20 2))
+(check-equal? (inside-state (lambda () (state-k 30))) '(30 3))
+(check-equal? visits 3)
+(check-exn exn:fail:contract:continuation?
+           (lambda () (state-k 40)))
+(check-equal? visits 3)
+```
+
+运行 raco test continuation-state.rkt。第五项在没有匹配提示时调用延续，应被拒绝。保存的控制上下文可以重复使用，但计数器的赋值不会撤销。这对数据库事务、文件写入和重复请求尤其重要：延续不能提供事务回滚或幂等保证。
+
 ## 用得最多的形态：非本地退出
 
 `call/cc` 的全部威力，在大多数场景里用不上。八成的情况，你只是想从深层嵌套里提前跳出来。这时该用的是 escape continuation——作用范围更明确：
@@ -112,7 +144,7 @@ Racket web-server 的 send/suspend 可以暂停 servlet 的计算，并生成与
 
 ## dynamic-wind：跳走之前，打扫干净
 
-延续能任意跳转，引出一个问题：如果一个 `call/cc` 跳出了“已经打开文件、拿到锁”的代码块，那些清理代码还跑吗？默认是不跑——你跳走就跳走了。`dynamic-wind` 就是来解决这个的：
+延续允许非局部控制转移，引出一个问题：如果一个 `call/cc` 跳出了“已经打开文件、拿到锁”的代码块，那些清理代码还跑吗？默认是不跑——你跳走就跳走了。`dynamic-wind` 就是来解决这个的：
 
 ```racket
 #lang racket
