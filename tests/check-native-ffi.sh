@@ -20,7 +20,8 @@ case "$(uname -s)" in
     esac
     lib="$scratch/libbookffi.dylib"
     cc -arch "$target_arch" -std=c99 -Wall -Wextra -Werror -dynamiclib "$here/ffi-native.c" -o "$lib"
-    lipo -verify_arch "$target_arch" "$lib"
+    # -verify_arch consumes the remaining arguments as architecture names.
+    lipo "$lib" -verify_arch "$target_arch"
     ;;
   *) echo "Native FFI lab requires Linux or macOS and cc" >&2; exit 2 ;;
 esac
