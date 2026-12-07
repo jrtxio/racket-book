@@ -33,7 +33,7 @@
 
 ![生成器与调用者之间的四次控制权切换及状态变化](/images/racket-generator-control-flow.svg)
 
-这里有个新手必踩的坑：很多人以为 generator 跑完会返回 `eof` 或某种“空”标记。它不会。它返回的就是 body 末值，一遍又一遍。想知道“该停了”，得用后面 `in-generator` 或 `generator-state` 的办法。
+这里有个新手必踩的坑：很多人以为 generator 跑完会返回 `eof` 或某种“空”标记。它不会。正常结束后再次无参调用，会重复返回主体最终产生的值；如果主体返回多个值，就需要相应的接收上下文。想知道“该停了”，得用后面 `in-generator` 或 `generator-state` 的办法。
 
 ## 斐波那契：一个无穷的迭代器
 
@@ -194,8 +194,17 @@ generator 用 `yield` 暂停，thread 用 channel 阻塞；generator 是一对�
 (check-equal? (sample) 'finished)
 (check-equal? (for/list ([x (in-generator (yield 1) 'ignored)]) x)
               '(1))
+(define exchange
+  (generator ()
+    (define received (yield 'ready))
+    (yield received)
+    'finished))
+(check-equal? (exchange) 'ready)
+(check-equal? (exchange 42) 42)
+(check-equal? (exchange) 'finished)
+(check-equal? (generator-state exchange) 'done)
 ```
 
-保存为 generator-test.rkt，执行 raco test generator-test.rkt，预期八项检查通过。最后一项确认 sequence 只产出 yield 的值，不包含最终返回值。若生成器持有文件或网络资源，还须另行设计提前结束时的关闭逻辑，不能假设停止调用就会立即释放资源。
+保存为 generator-test.rkt，执行 raco test generator-test.rkt，预期十二项检查通过。in-generator 检查确认 sequence 只产出 yield 的值，不包含最终返回值；最后四项验证恢复调用的参数成为暂停处 yield 的结果。若生成器持有文件或网络资源，还须另行设计提前结束时的关闭逻辑，不能假设停止调用就会立即释放资源。
 
 > 一个函数能暂停、能恢复，就不再是一次性计算。generator 把“函数调用”切成了一段段可以反复进入的代码，而这一切的底层，就是延续。

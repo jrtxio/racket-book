@@ -218,6 +218,43 @@ racket traffic.rkt
 
 为了避免执行实际等待，请把模块末尾的 `(run 'red 6)` 改为 `(module+ main (run 'red 6))`。保存为 traffic.rkt 后，执行 `raco test traffic.rkt`，预期六项检查通过；执行 `racket traffic.rkt` 才启动演示。业务规则与驱动分开后，测试无需依赖真实时间。
 
+## 从定时状态机扩展到事件状态机
+
+真实应用的下一步通常不仅由当前状态决定，还取决于输入事件。以独立的任务执行教学模型为例：idle 等待 start，running 可接收 success 或 failure，failed 可 retry。规则返回新状态，不在转移函数中启动线程或写文件。未定义的转移返回带原因的结果，不把它误作成功。
+
+```racket
+#lang racket
+(require rackunit)
+
+(struct transition-ok (state) #:transparent)
+(struct transition-rejected (state event) #:transparent)
+
+(define (transition state event)
+  (match (list state event)
+    [(list 'idle 'start) (transition-ok 'running)]
+    [(list 'running 'success) (transition-ok 'done)]
+    [(list 'running 'failure) (transition-ok 'failed)]
+    [(list 'failed 'retry) (transition-ok 'running)]
+    [_ (transition-rejected state event)]))
+
+(define (replay-events initial events)
+  (for/fold ([state initial]) ([event (in-list events)])
+    (match (transition state event)
+      [(transition-ok next-state) next-state]
+      [(transition-rejected _ _)
+       (error 'replay-events "invalid event ~a in ~a" event state)])))
+
+(check-equal? (transition 'idle 'start) (transition-ok 'running))
+(check-equal? (transition 'running 'failure) (transition-ok 'failed))
+(check-equal? (transition 'done 'retry)
+              (transition-rejected 'done 'retry))
+(check-equal? (replay-events 'idle '(start failure retry success)) 'done)
+(check-equal? (replay-events 'idle '()) 'idle)
+(check-exn exn:fail? (lambda () (replay-events 'idle '(success))))
+```
+
+保存为 event-state-machine.rkt，执行 raco test event-state-machine.rkt。这里 replay-events 根据同一序列得到可重复结果，便于重放和测试。驱动负责接收事件、决定是否执行副作用及报告失败；若事件来自多个线程，需要另外设计顺序和状态所有权。本例不是持久化事件日志或真实交通控制器。
+
 ## 想要画面：big-bang 是另一条驱动
 
 终端里一行行打印，已经能看清这台机器在跑。如果你想要一个真窗口、三个会变色的圆，Racket 的 `2htdp/universe` 给了 `big-bang`：你给它一个初始状态、一个按时钟触发的 tick 处理器（就是你的 `next`），再给一个按状态画圆的绘图函数。
