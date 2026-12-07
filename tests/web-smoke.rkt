@@ -21,6 +21,13 @@
 
 (define name-entry (assq 'name (url-query u)))
 (check-equal? (cdr name-entry) "Racket")
+;; Repeated keys are not automatically a single validated value.
+(define repeated (string->url "http://localhost/hello?name=A&name=B"))
+(check-equal? (map cdr (filter (lambda (kv) (eq? (car kv) 'name))
+                              (url-query repeated)))
+              '("A" "B"))
+(check-equal? (cdr (assq 'name (url-query (string->url "http://localhost/?name=A%26B"))))
+              "A&B")
 
 (define not-found
   (response/xexpr '(html (body (p "Not Found"))) #:code 404))

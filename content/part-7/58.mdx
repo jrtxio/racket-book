@@ -63,7 +63,7 @@ cl /LD add.c /Fe:add.dll
 
 **常用 C 类型（部分）**：
 - `_int` `_int32` `_int64` `_uint8` `_double` `_float` `_void`
-- `_string`（用作 C 风格的 null-terminated `char *`）
+- `_string`（依赖当前字符串转换类型；需要明确编码时使用 `_string/utf-8` 等），适用于符合 NUL 终止契约的 `char *`
 - `_pointer`：一般 C 指针
 - `_fun`：函数类型构造器，如 `(_fun _int _int -> _int)` 表示 `int f(int,int)`
 - `_bytes`、`_array`、`_struct` 等（处理复杂/缓冲区/结构体）
@@ -243,6 +243,25 @@ Racket 的 FFI 支持定义 C 风格 struct 类型，并以一种更安全的方
 第 33 章的 Rivet 涉及将 Racket CS 运行时嵌入原生宿主，第 31 章的 Glaze 涉及桌面 WebView 宿主。它们与本章直接调用 C 函数并不等价：嵌入还涉及运行时初始化、线程约束、资源部署与跨边界通信协议。阅读各仓库当前的 native 或宿主相关源码与构建说明，不要把手写 FFI 指针调用当作类型化 RPC 的替代方案。
 
 本章三个例子的验收应分别进行：确认共享库可加载、add 返回 5、同步回调返回 18、缓冲区测试通过。使用 raco test buffer-demo.rkt 验证字符串内容；FFI 测试必须加载对应平台真实二进制，单纯语法检查无法验证 ABI 或内存安全。参阅 [Racket FFI Reference](https://docs.racket-lang.org/foreign/)。
+
+## 选修实验：实际跨越 C ABI
+
+本仓库的 [C 与 Racket FFI 测试](https://github.com/turlamai/racket-programming/tree/master/tests) 包含 ffi-native.c、ffi-native-test.rkt 与 check-native-ffi.sh。在 Linux 或 macOS 上准备完整 Racket 9.3、Bash 及 C 编译器，从仓库根目录执行：
+
+```sh
+bash tests/check-native-ffi.sh
+```
+
+脚本在临时目录编译共享库，运行小整数调用、同步回调、定长缓冲区写入与 Racket 侧长度校验，再清理临时产物。实验中的 C 函数不保留回调或指针。C 返回的长度必须先核对，再在已分配范围内复制；缓冲区可能包含 NUL，所以不能一律当作 C 字符串。这里的二进制字节包括 0 与 255。
+
+| 内存来源 | 使用和释放约定 |
+| --- | --- |
+| Racket GC 管理的内存 | 按 FFI 的生存期与移动约束使用，不调用 free |
+| Racket malloc raw | 由明确的所有者配对 free，不能在释放后继续使用 |
+| C 库返回的借用指针 | 只在库规定的有效期内访问，通常不由调用者释放 |
+| C 库转移所有权的指针 | 按同一个库规定的释放 API 处理，不猜测分配器 |
+
+不要通过错误指针、越界写或错误 ABI 故意制造崩溃来验证本章。可用正常边界输入（容量不足、零容量、精确容量）测试受控 C 函数，真正的内存安全仍需要代码审查、相应 sanitizer 和平台验证。独立 CI 将在 Linux/macOS 运行本实验；Windows 的 MSVC 教学命令、异步回调、跨线程调用和嵌入宿主需单独验收。
 
 ## 9. 常见坑与调试建议
 

@@ -4,10 +4,13 @@
          ffi/unsafe)
 
 ;; Raw allocation is outside Racket's GC and must be released explicitly.
-(define raw (malloc 'raw 16))
-(ptr-set! raw _int32 0 42)
-(check-equal? (ptr-ref raw _int32 0) 42)
-(free raw)
+(define raw #f)
+(dynamic-wind
+ (lambda () (set! raw (malloc 'raw 16)))
+ (lambda ()
+   (ptr-set! raw _int32 0 42)
+   (check-equal? (ptr-ref raw _int32 0) 42))
+ (lambda () (free raw) (set! raw #f)))
 
 ;; GC-managed allocation must not be passed to free.
 (define managed (malloc 'atomic 16))

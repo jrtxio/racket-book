@@ -278,9 +278,16 @@ HTML 成了表达式的一部分。
 (check-equal? (items '("A" "B")) '(ul (li "A") (li "B")))
 (check-equal? (xexpr->string '(p "A & B")) "<p>A &amp; B</p>")
 (check-equal? (xexpr->string '(p "<tag>")) "<p>&lt;tag&gt;</p>")
+(define attribute-markup
+  (xexpr->string '(p ((title "A & B \"quoted\"")) "text")))
+(check-true (regexp-match? #rx"&amp;" attribute-markup))
+(check-true (regexp-match? #rx"&quot;" attribute-markup))
+;; Serialization is not a URL policy.
+(check-true (regexp-match? #rx"javascript:"
+                           (xexpr->string '(a ((href "javascript:void(0)")) "link"))))
 ```
 
-运行 raco test xexpr-test.rkt，预期三项检查通过。这里验证的是结构和序列化；实际浏览器行为及 URL 安全仍要独立检查。
+运行 raco test xexpr-test.rkt，预期六项检查通过。属性转义与文本转义是不同位置的编码；最后一项仅检查生成的字符串，证明序列化器并不会自动实施 URL scheme 策略（不在浏览器执行该链接）。实际浏览器行为及 URL 安全仍要独立检查。
 
 ## 结构化 HTML 不等于完整安全策略
 
