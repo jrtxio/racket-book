@@ -195,16 +195,48 @@ Web 开始变得可组合、可抽象、可复用。
 
 ```racket
 #lang racket/base
-(require web-server/http rackunit)
+(require web-server/http rackunit racket/port json)
 (define (missing)
   (response/xexpr '(p "Not found") #:code 404))
 (define r (missing))
 (check-true (response? r))
 (check-equal? (response-code r) 404)
 (check-equal? (response-code (response/xexpr '(p "OK"))) 200)
+
+(define (json-error code reason)
+  (response/output
+   #:code code
+   #:mime-type #"application/json"
+   #:headers (list (header #"Cache-Control" #"no-store"))
+   (lambda (out) (write-json (hasheq 'error reason) out))))
+(define invalid (json-error 400 "invalid input"))
+(check-equal? (response-code invalid) 400)
+(check-equal? (response-mime invalid) #"application/json")
+(check-equal? (bytes->jsexpr
+               (call-with-output-bytes (response-output invalid)))
+              (hasheq 'error "invalid input"))
+(check-not-false (member (header #"Cache-Control" #"no-store")
+                    (response-headers invalid)))
 ```
 
-运行 raco test response-test.rkt，预期三项检查通过。这是响应对象层的测试，不能替代真实连接、HTTP 序列化和浏览器端验证。
+运行 raco test response-test.rkt，预期七项检查通过。除了状态码，还直接调用响应的输出过程，验证 JSON 响应体、MIME 类型和缓存头。这是响应对象层的测试，不能替代真实连接、HTTP 序列化和浏览器端验证。
+
+## 请求边界与错误分类
+
+处理请求时，先判定路径和方法，再检查身份、权限、媒体类型、长度与数据结构，最后执行业务规则。具体顺序依赖服务的权限与信息泄漏策略；不要让错误响应暴露堆栈、令牌或内部 SQL。
+
+| 状态码 | 常见用途 |
+| --- | --- |
+| 400 | 语法或输入无效 |
+| 401 | 未提供有效认证信息（按认证方案提供挑战） |
+| 403 | 已理解请求但拒绝授权 |
+| 404 | 路由或资源不存在，也可用于隐藏资源 |
+| 405 | 已知资源不支持该方法，提供 Allow 头 |
+| 409 | 与当前资源状态冲突 |
+| 413 / 415 | 请求内容过大 / 不支持的媒体类型 |
+| 500 | 未预期的服务端失败 |
+
+成功的状态码也不能取代业务结果检查。客户端超时不代表服务端未执行写入，重试可能产生重复操作；是否可以安全重试应依据请求语义、幂等策略和事务设计。第 24 章的等待超时实验与这里属于同一个原则。
 
 ## 请求并发与应用状态
 

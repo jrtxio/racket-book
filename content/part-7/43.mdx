@@ -132,7 +132,7 @@ REPL 的求值结果通常由当前打印处理器显示；程序自身仍可调
 ;; 警告：出错 输出到 stderr
 ```
 
-`printf` 本质就是 `(fprintf (current-output-port) ...)`。`current-output-port` 是个参数，`display`、`write`、`print`、`printf` 不指定端口时都往这里写。想把整个程序的输出重定向到文件或字符串，`parameterize` 改它一处就够。
+`printf` 本质就是 `(fprintf (current-output-port) ...)`。`current-output-port` 是个参数，`display`、`write`、`print`、`printf` 不指定端口时都往这里写。在相应动态范围内，使用默认端口的输出会跟随 parameterize 的绑定；显式传入的端口以及已经保存的其他端口不会被改写。标准错误端口也要单独处理。
 
 ## 实验：让数据真正往返一次
 
@@ -154,9 +154,20 @@ REPL 的求值结果通常由当前打印处理器显示；程序自身仍可调
 (check-equal? (format "~s" "hi") "\"hi\"")
 (check-equal? (format "~a" #\A) "A")
 (check-equal? (format "~s" #\A) "#\\A")
+(define out (open-output-string))
+(define err (open-output-string))
+(parameterize ([current-output-port out]
+               [current-error-port err])
+  (displayln "data")
+  (fprintf (current-error-port) "warning~n"))
+(check-equal? (get-output-string out) "data\n")
+(check-equal? (get-output-string err) "warning\n")
+(check-equal? (format "~a" "~s") "~s")
+(check-equal? (call-with-input-string "1 2" (lambda (in) (list (read in) (read in))))
+              (list 1 2))
 ```
 
-运行 `raco test print-test.rkt`，预期五项检查通过。这里比较的是读回的数据值，不是对象身份，也不是执行打印后的代码。不要对来源不明的字符串调用 eval。对于外部输入，还应限制读取规模并验证数据形状。
+运行 `raco test print-test.rkt`，预期九项检查通过。新增检查验证标准输出与错误输出的分离、格式参数不被再次解释，以及一次 read 只读取一个 datum。这里比较的是读回的数据值，不是对象身份，也不是执行打印后的代码。不要对来源不明的字符串调用 eval。对于外部输入，还应限制读取规模并验证数据形状。
 
 ## 怎么选
 

@@ -173,14 +173,14 @@ sudo apt install certbot python3-certbot-nginx
 sudo certbot --nginx -d example.com
 ```
 
-Certbot 会：
+在满足证书验证与 Nginx 插件配置条件时，Certbot 可以：
 
 - 自动修改 Nginx 配置
 - 添加 443 端口
 - 配置证书路径
 - 设置 HTTP → HTTPS 跳转
 
-还需检查应用是否正确处理 HTTPS 外部地址、Secure cookie 与可信代理头。证书签发需要域名及相应验证条件。
+还需检查应用是否正确处理 HTTPS 外部地址、Secure cookie 与可信代理头。证书签发需要自己的域名及相应验证条件。example.com 是占位域名，不应直接尝试为它签发证书。验证续期配置与失败告警；不要把初次签发成功当成长期运维已经完成。
 
 ## 静态资源交给 Nginx
 
@@ -304,7 +304,7 @@ curl -i -H 'Host: example.com' http://127.0.0.1/
 - **Racket**：业务逻辑、状态、规则
 - **Nginx**：入口代理、TLS、静态资源和运维策略
 
-你只需要保证：
+后端首先应满足：
 
 > Racket 程序在本机一个端口上 **稳定响应 HTTP**
 

@@ -1,0 +1,37 @@
+name: Verify native FFI lab
+on:
+  pull_request:
+    paths:
+      - 'tests/ffi-native*'
+      - 'tests/check-native-ffi.sh'
+      - '.github/workflows/native-ffi-lab.yml'
+      - 'content/part-7/58.mdx'
+  push:
+    branches: [master]
+    paths:
+      - 'tests/ffi-native*'
+      - 'tests/check-native-ffi.sh'
+      - '.github/workflows/native-ffi-lab.yml'
+      - 'content/part-7/58.mdx'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            architecture: x64
+          - os: macos-15
+            architecture: arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: Bogdanp/setup-racket@2466913449df77df2bad149d1f2fc4e1ea4795dd # v1.15
+        with:
+          version: '9.3'
+          distribution: full
+          architecture: ${{ matrix.architecture }}
+      - run: bash tests/check-native-ffi.sh

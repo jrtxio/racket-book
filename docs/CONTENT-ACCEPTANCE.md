@@ -28,9 +28,17 @@ under the existing appendix URL structure. Heading fragments removed by the
 editorial revision resolve at the start of the original chapter. Identical
 headings retain their existing fragments.
 
+## Clean-commit reproduction
+
+Run `bash scripts/reproduce-book.sh` from a Git checkout with the prerequisites in the [build guide](../pollen-pilot/README.md). The independent Ubuntu workflow checks invalid arguments, archives HEAD, installs pinned Folio in a fresh user environment, runs source checks and compares two verified publications without changing the checkout. PR #30 passed [publication](https://github.com/turlamai/racket-programming/actions/runs/47730156780) and [isolated reproduction](https://github.com/turlamai/racket-programming/actions/runs/47730156901), then merged at `1adec17bd2a438433520129d89fc035f8aa1701d`. These are historical results for that revision, not evidence of the final combined commit. The optional `--browser` wrapper still requires separate execution; ordinary publication CI already verifies reader interaction and rendered code. The wrapper does not run optional library/native FFI labs.
+
 ## Optional library experiments
 
 The Validate/CRC lab runs separately via `bash examples/library-labs/check.sh`. The pinned Loom HTTP smoke runs separately via `bash examples/framework-labs/check-loom.sh`, with its own temporary checkout and package environment. The Keel contract lab runs separately via `bash examples/contract-lab/check.sh` using a temporary package environment and a pinned upstream revision. Its workflow is independent of the publication job; a green publication run alone is not evidence of a passing optional lab. Folio examples reuse the publication pin and existing reproducibility checks rather than adding a moving dependency. The descriptor compatibility checks do not verify any real Rivet or Glaze transport.
+
+## Native FFI verification
+
+`bash tests/check-native-ffi.sh` compiles a temporary C shared library with `cc` and invokes it through real FFI bindings, using `raco test` so RackUnit failures fail the command. The independent native FFI workflow explicitly selects Ubuntu x86_64 and macOS arm64 Racket installations; on macOS the runner also targets the actual VM architecture and checks the Mach-O slice with lipo. Check both jobs on the relevant commit. It covers fixed-width values, synchronous callbacks, buffer capacity, embedded NUL and the untouched sentinel. It does not cover Windows, asynchronous callbacks, arbitrary C libraries or an embedded Racket host. The ordinary Web and FFI smoke checks also use `raco test` to make assertion failures fail publication.
 
 ## Scope of runtime verification
 

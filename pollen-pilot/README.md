@@ -30,3 +30,5 @@ previous output is still present. The manuscript adapter owns the book's URLs
 and editorial checks. Folio owns reading, styling, indexing and rendering.
 
 The separate [reproduction workflow](../.github/workflows/reproduce-book.yml) exercises the new wrapper itself on Ubuntu, including invalid arguments and checking that the checkout and its output directory remain untouched. The ordinary publication workflow continues to exercise the pinned browser checks. Both workflows must pass at the revision being accepted; this does not make the optional `--browser` wrapper invocation or native GUI behavior automatically verified.
+
+For the final combined manuscript, the reproduction workflow is triggered by changes to this guide as well as its script. The native FFI lab is independently verified and is not part of the wrapper's source-check scope.
