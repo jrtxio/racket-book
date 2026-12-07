@@ -315,7 +315,7 @@ DSL 不是越多越好。判断标准很简单：重复出现的领域规则值�
 
 ### 参考答案
 
-下面是独立完整的严格版本，而不是让读者手动拼接和替换多个代码块。入口 json 只包裹一个值；内部的 object、array 与允许的原子按白名单解析，其他形式明确拒绝。对象键使用符号，且不得重复。
+下面是独立完整的严格版本，而不是让读者手动拼接和替换多个代码块。入口 json 只包裹一个值；内部的 object、array 与允许的原子按白名单解析，其他形式明确拒绝。对象键使用驻留符号，且不得重复。
 
 ```racket
 #lang racket
@@ -329,9 +329,9 @@ DSL 不是越多越好。判断标准很简单：重复出现的领域规则值�
 (define (parse-json-value expr)
   (match expr
     [(list 'object pairs ...)
-     (for/fold ([result (hash)]) ([p (in-list pairs)])
+     (for/fold ([result (hasheq)]) ([p (in-list pairs)])
        (match p
-         [(list (? symbol? key) val)
+         [(list (? (lambda (key) (and (symbol? key) (symbol-interned? key))) key) val)
           (when (hash-has-key? result key)
             (error 'parse-json-value "duplicate key: ~a" key))
           (hash-set result key (parse-json-value val))]
@@ -354,7 +354,13 @@ DSL 不是越多越好。判断标准很简单：重复出现的领域规则值�
 (check-false (hash-ref result 'active))
 (check-true (jsexpr? result))
 (check-equal? (string->jsexpr (jsexpr->string result)) result)
+(check-true (hash-eq? result))
 (check-equal? (eval-json/strict '(json (array))) '())
+(check-equal? (eval-json/strict '(json (object (inner (object (x 1))))))
+              (hasheq 'inner (hasheq 'x 1)))
+(check-exn exn:fail?
+           (lambda () (eval-json/strict
+                        (list 'json (list 'object (list (gensym 'key) 1))))))
 (check-exn exn:fail? (lambda () (eval-json/strict '(json (objekt (name "Ada"))))))
 (check-exn exn:fail? (lambda () (eval-json/strict '(json (object (name "A") (name "B"))))))
 (check-exn exn:fail? (lambda () (eval-json/strict '(json (object (age 1/3))))))
@@ -363,7 +369,7 @@ DSL 不是越多越好。判断标准很简单：重复出现的领域规则值�
 (check-exn exn:fail? (lambda () (eval-json/strict '(json 1 2))))
 ```
 
-保存为 json-dsl.rkt，执行 raco test json-dsl.rkt，预期十一项检查通过。这里的数值子集允许精确整数及有限 flonum；精确分数、复数、无穷和 NaN 不在范围内。jsexpr->string 与 string->jsexpr 使用真正的 JSON 库验证普通数据往返。此练习只接受已经构造好的 datum，不提供针对不可信文本的 reader 限制、大小或深度限制、循环检测或所有可选扩展。若从外部接收输入，还需按第 22、26 章设置对应边界。
+保存为 json-dsl.rkt，执行 raco test json-dsl.rkt，预期十四项检查通过。这里的数值子集允许精确整数及有限 flonum；精确分数、复数、无穷和 NaN 不在范围内。jsexpr->string 与 string->jsexpr 使用真正的 JSON 库验证普通数据往返。Racket JSON 读取器使用 eq? 比较符号键的哈希表，因此本例使用不可变 hasheq 而不是 hash，并要求驻留符号作为对象键，防止不同的非驻留符号序列化为同一个字符串键。即使两个哈希表包含相同键值，键比较方式不同也可能使 equal? 返回 #f；参见第 7 章。此练习只接受已经构造好的 datum，不提供针对不可信文本的 reader 限制、大小或深度限制、循环检测或所有可选扩展。若从外部接收输入，还需按第 22、26 章设置对应边界。
 
 改完想一想：解释器的兜底规则，该选「宽容放行」还是「fail-fast」？放行的代价由谁付？
 > 通用语言关心怎么做，DSL 只说要什么。在 Racket 里造一个，不用写解析器——你设计数据，写一个解释函数，需要时配一个宏，它就是一门语言了。
