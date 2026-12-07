@@ -18,6 +18,14 @@ jobs:
         with:
           browser-config: pollen-pilot/reader-test.json
           checks: scripts/check-book
+      - name: Inventory external reader links (offline)
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_external_links.py'
+          python3 scripts/external_links.py dist > external-links.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: external-links
+          path: external-links.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: publication

@@ -20,6 +20,7 @@ raco folio check
 - Taskbook 配套工程测试（独立 CLI 子进程、SQLite 持久化及失败注入回滚、HTTP 请求/响应对象与 CLI 数据互操作、真实回环 HTTP/CLI 重启 smoke（Node.js 22，8766 端口空闲）、桌面控制器测试及窗口模块编译），与 60 组书稿抽取示例分别统计。
 - Web 与 FFI smoke tests 使用 raco test，断言失败应使检查命令失败。独立 C ABI 实验使用 bash tests/check-native-ffi.sh，在 Linux x86_64/macOS arm64 CI 中编译临时共享库并验证同步回调、定宽值、缓冲区容量、NUL 与边界哨兵；结果以相关 commit 的矩阵为准，不证明 Windows 或嵌入宿主运行。
 - Folio CI 的两次构建、输出比较与浏览器阅读器检查。
+- 出版后离线扫描生成 HTML 的外部链接（含阅读器导航），按 URL 去重并记录引用页面，单独上传 JSON；手动指定可信 HTTPS host 才执行网络探测。404/410 待复核，拒绝访问、超时及限流为未确认；不将可达性、片段或引用内容正确性混为一谈。不因第三方站点波动阻断出版。
 - 独立复现脚本 bash scripts/reproduce-book.sh 从指定 HEAD 的 Git archive 开始构建，PR #30 已通过独立 Ubuntu CI；最终组合修订须重新验证。可选 --browser 包装器未独立实测。
 - Validate/CRC 固定源码实验与 Loom HTTP smoke 分别由独立工作流执行；框架章节固定直接源码修订，不将所有传递依赖或实机状态描述为已锁定和验证。
 - Keel 固定源码契约实验，单独工作流验证规范化字节、结构化错误和描述符兼容性；不计入 60 组书稿示例，也不代替真实传输验证。

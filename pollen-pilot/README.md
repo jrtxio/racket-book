@@ -13,6 +13,10 @@ raco folio check
 python3 -m http.server 8765 --directory dist
 ```
 
+## External-link inventory
+
+After building, `python3 scripts/external_links.py dist > external-links.json` records external anchors and their referring pages without network access. The publication workflow uploads this separate report. To probe a reviewed HTTPS host manually, add `--check-host docs.racket-lang.org`; see [content acceptance](../docs/CONTENT-ACCEPTANCE.md) for limits. Do not write the report inside dist or treat third-party failures as automatic publication blockers.
+
 ## Isolated reproduction from a commit
 
 From a Git checkout of the book, run:
