@@ -185,7 +185,7 @@ Racket 准备了一组抛错函数，差别就在它们抛出的异常类型不�
 ; => 异常未被捕获，继续向外逃
 ```
 
-想兜住所有运行错误，把谓词放宽到 `exn:fail?` 就行——handler 靠谓词挑异常，谓词写错就等于没接。
+exn:fail? 匹配常见运行失败，但不是所有可抛出的值，也不匹配 exn:break 类型的中断。优先捕获当前层确实能够处理的异常；不要把中断、未知异常或业务失败都转成成功结果。handler 按声明顺序选择第一个匹配的谓词。
 
 第二个坑，是以为 `raise` 只能抛字符串。它什么值都能抛，但约定上要抛带类型的 `exn`（或直接用 `error`），上层才好靠谓词区分。
 
@@ -225,9 +225,22 @@ Racket 准备了一组抛错函数，差别就在它们抛出的异常类型不�
     (set! trace (cons 'after trace))))
 (check-equal? result 'recovered)
 (check-equal? trace '(before))
+
+(check-equal?
+ (with-handlers ([exn:fail:contract? (lambda (_) 'contract)]
+                 [exn:fail? (lambda (_) 'other-failure)])
+   (safe-divide "bad" 2))
+ 'contract)
+(check-equal?
+ (with-handlers ([symbol? values]) (raise 'demo))
+ 'demo)
+(check-exn exn:fail?
+           (lambda ()
+             (with-handlers ([exn:fail? (lambda (_) (error "handler failed"))])
+               (error "original failure"))))
 ```
 
-保存为 exception-test.rkt，执行 `raco test exception-test.rkt`，预期五项检查通过。这里仅将精确除零转换成约定的结果，其他参数错误继续传播。最后两项说明捕获异常不等于撤销此前的赋值。使用不精确零时，数值运算规则可能不同，不应把本例当作任意数值除法的完整校验器。
+保存为 exception-test.rkt，执行 `raco test exception-test.rkt`，预期八项检查通过。这里仅将精确除零转换成约定的结果，其他参数错误继续传播。result 和 trace 的两项检查说明捕获异常不等于撤销此前的赋值；后三项验证匹配顺序、非 exn 值及 handler 自身的失败不会由同一组 handler 再次捕获。使用不精确零时，数值运算规则可能不同，不应把本例当作任意数值除法的完整校验器。
 
 ## 预期的失败与意外的错误
 
