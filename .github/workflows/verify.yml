@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: turlamai/folio/.github/actions/build-book@94d2e5a269c4b0f31f3f4032bd3f2db9e6aac5f6
+      - uses: turlamai/folio/.github/actions/build-book@b95ea4698fab69908b17ecd006f77bd400c6fb16
         with:
           browser-config: pollen-pilot/reader-test.json
           checks: scripts/check-book

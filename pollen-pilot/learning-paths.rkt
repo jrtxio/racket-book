@@ -51,32 +51,29 @@
           (html-escape (hash-ref entry 'url)) (html-escape label)))
 
 (define (learning-directory groups entries)
-  (define preface (findf (lambda (entry) (equal? (hash-ref entry 'slug) "book/preface"))
-                        entries))
-  (check preface "Missing preface")
   (define appendices
     (filter (lambda (entry) (string-prefix? (hash-ref entry 'slug) "book/appendix/chapter/"))
             entries))
-  (define out (open-output-string))
-  (fprintf out "<p>~a</p>" (entry-link preface))
-  (for ([group (in-list groups)] [i (in-naturals 1)])
-    (define topics (hash-ref group 'topics))
-    (define count (for/sum ([topic (in-list topics)]) (length (hash-ref topic 'chapters))))
-    (fprintf out "<details id=\"~a\"><summary>第 ~a 部分 · ~a（~a 章）</summary><p>~a</p>"
-             (html-escape (hash-ref group 'id)) i (html-escape (hash-ref group 'title))
-             count (html-escape (hash-ref group 'description)))
-    (for ([topic (in-list topics)])
-      (fprintf out "<h3>~a</h3><ol>" (html-escape (hash-ref topic 'title)))
-      (for ([n (in-list (hash-ref topic 'chapters))])
-        (fprintf out "<li value=\"~a\">~a</li>" n (entry-link (chapter-entry entries n))))
-      (display "</ol>" out))
-    (display "</details>" out))
-  (fprintf out "<details id=\"learning-appendix\"><summary>附录（~a 篇）</summary><ol>"
-           (length appendices))
-  (for ([entry (in-list appendices)])
-    (fprintf out "<li>~a</li>" (entry-link entry)))
-  (display "</ol></details>" out)
-  (get-output-string out))
+  (define outline
+    (cons "book/preface"
+          (append
+           (for/list ([group (in-list groups)] [i (in-naturals 1)])
+             (list (format "第 ~a 部分 · ~a · ~a" i (hash-ref group 'title)
+                           (hash-ref group 'description))
+                   (for/list ([topic (in-list (hash-ref group 'topics))])
+                     (list (hash-ref topic 'title)
+                           (for/list ([n (in-list (hash-ref topic 'chapters))])
+                             (hash-ref (chapter-entry entries n) 'slug))))))
+           (list (list "附录" (map (lambda (entry) (hash-ref entry 'slug)) appendices))))))
+  ;; Previous homepage group fragments still resolve at the directory start.
+  ;; The shared renderer owns all group markup and keyboard behavior.
+  (string-append
+   (apply string-append
+          (for/list ([id (in-list (append (map (lambda (g) (hash-ref g 'id)) groups)
+                                          (list "learning-appendix")))])
+            (format "<span id=\"~a\" aria-hidden=\"true\" style=\"display:block\"></span>"
+                    (html-escape id))))
+   (grouped-directory entries outline)))
 
 (define (library-directory groups entries)
   (string-append
