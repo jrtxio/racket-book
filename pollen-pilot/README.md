@@ -5,7 +5,7 @@ is pinned in [CI](../.github/workflows/verify.yml).
 
 ```sh
 git clone https://github.com/turlamai/folio.git /tmp/racket-programming-folio
-git -C /tmp/racket-programming-folio checkout --detach b95ea4698fab69908b17ecd006f77bd400c6fb16
+git -C /tmp/racket-programming-folio checkout --detach a8f2f6ec3ac02125bc986053fb3a5be9de05278a
 export PLTUSERHOME=$(mktemp -d)
 /tmp/racket-programming-folio/scripts/install
 raco folio build
@@ -36,3 +36,5 @@ and editorial checks. Folio owns reading, styling, indexing and rendering.
 The separate [reproduction workflow](../.github/workflows/reproduce-book.yml) exercises the new wrapper itself on Ubuntu, including invalid arguments and checking that the checkout and its output directory remain untouched. The ordinary publication workflow continues to exercise the pinned browser checks. Both workflows must pass at the revision being accepted; this does not make the optional `--browser` wrapper invocation or native GUI behavior automatically verified.
 
 For the final combined manuscript, the reproduction workflow is triggered by changes to this guide as well as its script. The native FFI lab is independently verified and is not part of the wrapper's source-check scope.
+
+The shared Chromium verifier now requires the grouped homepage renderer and checks every group with JavaScript disabled, exact chapter URL coverage, keyboard expansion/collapse, and expanded layouts at 390/900/1440 px. Expanded light/dark homepage screenshots are included in the browser artifact. This is not physical-device or screen-reader certification.
