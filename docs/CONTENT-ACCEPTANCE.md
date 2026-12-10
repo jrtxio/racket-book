@@ -28,9 +28,9 @@ under the existing appendix URL structure. Heading fragments removed by the
 editorial revision resolve at the start of the original chapter. Identical
 headings retain their existing fragments.
 
-## Thematic navigation
+## Book directory
 
-The homepage uses five expandable knowledge areas, the preface and appendix, generated from `pollen-pilot/learning-paths.json` using Folio's shared `grouped-directory` renderer. Each of the 60 chapters appears exactly once in the main directory; the cross-topic library index is separate. The source check verifies the bilingual README map and rejects retired GUI tutorial references in the manuscript. Publication verification checks the generated directory, all existing routes, and library shortcuts. Search, sequential previous/next links, volume landing pages and old semantic heading aliases remain in place; replaced content does not promise passage-level equivalence for prior bookmarks. The previous book-specific grouped directory passed PR #33 and the master deployment. The shared-renderer migration preserves the old homepage group fragment IDs as aliases at the directory start; the groups and topics both use native disclosure. PR #34 merged at `cf4fdc94ad0683ec14083daff8e004758e0e7098`; [publication and deploy](https://github.com/turlamai/racket-programming/actions/runs/47967950710) and [isolated reproduction](https://github.com/turlamai/racket-programming/actions/runs/47967950715) passed. The new Folio pin adds all-group keyboard and expanded-layout verification, exact URL coverage against the index, and expanded-home screenshots. The candidate must pass its own publication and reproduction checks.
+The homepage presents the preface, seven volumes and appendix in their canonical reading order. Each volume expands directly to chapter titles. The duplicate thematic and library directories have been retired; optional reading advice remains in chapter 5. Publication verification checks all 67 content routes exactly once in order, eight disclosure groups, the sitemap and legacy heading aliases. Old volume routes and homepage fragment aliases are preserved. The pinned Folio browser suite verifies keyboard interaction, static links and expanded layouts. The candidate requires its own publication and reproduction checks.
 
 ## Clean-commit reproduction
 
