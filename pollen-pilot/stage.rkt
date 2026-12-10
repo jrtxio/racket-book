@@ -1,9 +1,8 @@
 #lang racket/base
-(require racket/file racket/path racket/list racket/string folio/publication "learning-paths.rkt")
+(require racket/file racket/path racket/list racket/string folio/publication "book-directory.rkt")
 (define pilot (publication-root))
 (define root "content")
 (define legacy-headings (call-with-input-file "pollen-pilot/legacy-headings.rktd" read))
-(define parts '("part-1" "part-2" "part-3" "part-4" "part-5" "part-6" "part-7" "appendix"))
 ;; Adapt known MDX constructs that the Pollen Markdown parser handles differently.
 ;; The original source and search index remain untouched.
 (define (publication-text text relative)
@@ -48,27 +47,15 @@
   (display-to-file (string-replace template "◊(->html doc)"
                                    (string-append anchors "◊(->html doc)"))
                    (build-path pilot slug "template.html")))
-(define learning-paths (read-learning-paths))
-(define part-titles
-  '("起点：编程与计算的本质" "基础：用 Racket 写点什么"
-    "函数式：不动状态的计算" "命令式与状态" "对象与界面"
-    "语言设计与计算模型" "走向生产：工程化与实战" "附录"))
-(define (count-part part)
-  (length (filter (lambda (entry)
-                    (string-prefix? (hash-ref entry 'slug) (string-append "book/" part "/chapter/")))
-                  entries)))
 (call-with-output-file (build-path pilot "index.html")
   (lambda (out)
-    (display "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><link rel=\"icon\" href=\"/icon.svg\" type=\"image/svg+xml\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Racket 编程入门 · 吉人</title><link rel=\"stylesheet\" href=\"style.css\"></head><body><main><h1>Racket 编程入门</h1><p>作者：吉人</p><h2>五大知识部分</h2><p>按知识领域选择学习路线，也可沿原七卷顺序阅读。展开目录查看专题与章节。</p><label for=\"book-search\">搜索全书</label><input id=\"book-search\" type=\"search\"><p id=\"book-count\" role=\"status\"></p><nav id=\"book-toc\" aria-label=\"章节目录\">" out)
-    (display (learning-directory learning-paths entries) out)
-    (display "</nav><h2>生态库选修索引</h2><p>以下为正文中的实践入口，不要求初学者安装所有库。</p><nav id=\"library-index\" aria-label=\"生态库选修索引\">" out)
-    (display (library-directory learning-paths entries) out)
-    (display "</nav><h2>按原章节顺序阅读</h2><nav aria-label=\"分卷目录\"><ul>" out)
-    (for ([part (in-list parts)] [title (in-list part-titles)] [number (in-naturals 1)])
-      (define count (count-part part))
-      (fprintf out "<li><a href=\"book/~a/\">~a</a><span class=\"volume-count\">~a 篇</span></li>" part
-               (html-escape (if (string=? part "appendix") title (format "第 ~a 卷 · ~a" number title))) count))
-    (display "</ul></nav></main><script src=\"chapters.js\" charset=\"utf-8\" defer></script><script src=\"reader.js\" charset=\"utf-8\" defer></script></body></html>" out))
+    (display "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><link rel=\"icon\" href=\"/icon.svg\" type=\"image/svg+xml\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Racket 编程入门 · 吉人</title><link rel=\"stylesheet\" href=\"style.css\"></head><body><main><h1>Racket 编程入门</h1><p>从零基础到独立开发应用</p><p>吉人 著</p><p>从计算的基本思想出发，学习如何使用 Racket 设计程序、理解编程语言，并开发实际应用。</p><h2>目录</h2><label for=\"book-search\">搜索全书</label><input id=\"book-search\" type=\"search\"><p id=\"book-count\" role=\"status\"></p>" out)
+    ;; Preserve old homepage fragments without publishing the retired directory.
+    (for ([id (in-list '("learning-1" "learning-2" "learning-3" "learning-4" "learning-5" "learning-appendix" "library-index"))])
+      (fprintf out "<span id=\"~a\" aria-hidden=\"true\" style=\"display:block\"></span>" id))
+    (display "<nav id=\"book-toc\" aria-label=\"章节目录\">" out)
+    (display (book-directory entries) out)
+    (display "</nav></main><script src=\"chapters.js\" charset=\"utf-8\" defer></script><script src=\"reader.js\" charset=\"utf-8\" defer></script></body></html>" out))
   #:exists 'truncate/replace)
 
 ;; Keep original volume landing routes alongside chapter routes.

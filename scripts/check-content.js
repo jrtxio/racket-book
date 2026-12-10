@@ -125,25 +125,10 @@ for (const filename of ['README.md', 'README.zh-CN.md']) {
   }
 }
 
-// Verify the thematic reading map without moving canonical chapter files.
-const groups = JSON.parse(fs.readFileSync(path.join(ROOT, 'pollen-pilot', 'learning-paths.json'), 'utf8'));
-const assigned = groups.flatMap(g => g.topics.flatMap(t => t.chapters));
-if (groups.length !== 5 || JSON.stringify(assigned.slice().sort((a,b) => a-b)) !== JSON.stringify(main.map(ch => ch.number))) {
-  fail('learning map must assign every main chapter exactly once to five areas');
-}
-for (const [index, group] of groups.entries()) {
-  const ranges = group.topics.map(t => {
-    const a = t.chapters[0], b = t.chapters.at(-1);
-    return a === b ? String(a) : a + '–' + b;
-  });
-  for (const [name, title, rangesText] of [
-    ['README.md', group.title_en, ranges.join(', ')],
-    ['README.zh-CN.md', group.title, ranges.join('、')]
-  ]) {
-    const row = '| ' + (index + 1) + '. ' + title + ' | ' + rangesText + ' |';
-    if (!fs.readFileSync(path.join(ROOT, name), 'utf8').includes(row))
-      fail(name + ': learning map row differs: ' + title);
-  }
+// The bilingual chapter-title checks above cover the canonical book directory.
+for (const name of ['README.md', 'README.zh-CN.md']) {
+  if (/Five knowledge areas|五大知识部分/.test(fs.readFileSync(path.join(ROOT, name), 'utf8')))
+    fail(name + ': retired parallel table of contents');
 }
 // Retired framework names may remain in historical anchor compatibility data,
 // not in the published manuscript or the two reader-facing README files.
